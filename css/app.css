@@ -228,3 +228,21 @@ h1{font-family:var(--mincho);font-size:16px;font-weight:600;letter-spacing:.06em
 /* 情報 */
 #about h2{font-family:var(--mincho);font-weight:600}
 .gauge-c span::after{content:attr(data-l);white-space:nowrap}
+
+/* 問題文が画像の回 */
+.imgnote{margin:0 0 8px}
+.qimg{padding:4px;background:#fff}
+.qimg::after{content:"拡大"}
+
+/* 選択肢が番号だけのときは横一列 */
+#chs.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+#chs.nums .choice{justify-content:center;padding:12px 0;margin:0}
+#chs.nums .choice>span:last-child{display:none}
+#chs.nums .choice .no{width:26px;height:38px;font-size:17px}
+
+/* 別冊をめくる */
+.bookbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;margin:0 0 12px;border:1.5px solid var(--sheetg);border-radius:10px;background:var(--sheetg-soft);color:var(--sheetg);font-weight:700;font-size:15px}
+.bookbtn svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.bookbtn small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+.zbox.many{display:flex;flex-direction:column;gap:14px;align-items:center}
+.zbox.many img{width:min(1000px,100%)}

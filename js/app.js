@@ -17,8 +17,9 @@ const ALL = [];
 const BYID = {};
 KAKO.rounds.forEach(R => R.qs.forEach(q => { q.r = R.r; q.R = R; ALL.push(q); BYID[q.id] = q; }));
 // 区分：各回の午前・午後とも 1〜20 が実地問題（1問3点）、21〜50 が理学療法の専門問題、51〜100 が専門基礎（共通問題）
-const kind = q => q.n <= 20 ? "jit" : q.n <= 50 ? "pt" : "base";
-const KIND = { jit: "実地問題", pt: "専門（理学療法）", base: "専門基礎" };
+// 第46回以前は出題の区分が今と違う（区分を確かめられていない）ので「旧形式」とし、1問1点で集計する
+const kind = q => q.R.old ? "old" : q.n <= 20 ? "jit" : q.n <= 50 ? "pt" : "base";
+const KIND = { jit: "実地問題", pt: "専門（理学療法）", base: "専門基礎", old: "第46回以前の形式" };
 const pts = q => kind(q) === "jit" ? 3 : 1;
 const label = q => `第${q.r}回 ${SES[q.s]} ${q.n}`;
 
@@ -126,6 +127,7 @@ function rounds() {
 
 // ---------- 回の画面：表紙と解答用紙 ----------
 const BANDS = [["jit", 1, 20, "実地問題", "1問3点"], ["pt", 21, 50, "専門（理学療法）", "1問1点"], ["base", 51, 100, "専門基礎", "作業療法士と共通"]];
+const BANDS_OLD = [["old", 1, 100, "問題", "この回は1問1点で集計します"]];
 function openRound(r) {
   const R = KAKO.rounds.find(x => x.r === r);
   const P = R.pass;
@@ -144,7 +146,7 @@ function openRound(r) {
     const last = ex[ex.length - 1];
     h += `<section class="answersheet"><div class="as-h"><h2>${SES[s]}<small>解答用紙</small></h2><span class="num">${st.done}<small>/100</small></span></div>
       ${last ? `<p class="lastexam">前回の本番形式 <b>${last.score}</b>/${last.max}点（${Math.round(last.score / last.max * 100)}%）</p>` : ""}` +
-      BANDS.map(([k, a, b, name, note]) => `<div class="band">${name}<span>${a}〜${b}問・${note}</span></div><div class="qgrid">` +
+      (R.old ? BANDS_OLD : BANDS).map(([k, a, b, name, note]) => `<div class="band">${name}<span>${a}〜${b}問・${note}</span></div><div class="qgrid">` +
         qs.filter(q => q.n >= a && q.n <= b).map(q => { const x = S.ans[q.id]; return `<button class="qg ${q.ex ? "ex" : x ? (x.last > 0 ? "ok" : "ng") : ""}" onclick="startRound(${r},'${s}',${q.n})" aria-label="${q.n}問${q.ex ? "（採点除外）" : x ? (x.last > 0 ? "（正解）" : "（不正解）") : ""}">${q.n}</button>`; }).join("") + `</div>`).join("") +
       `<p class="sheet-key"><span><em>○</em> 前回正解</span><span><em>レ</em> 前回まちがい</span><span>斜線 採点除外</span><span>番号を押すとその問題から</span></p>
       <div class="row as-actions"><button class="big" onclick="examStart(${r},'${s}')">本番形式で解く</button><button class="big sec" onclick="startRound(${r},'${s}')">1問ずつ練習</button></div>
@@ -191,18 +193,28 @@ function withCase(pool) {
 }
 function figs(q) {
   const list = [...(q.cfig || []), ...(q.fig || []), ...(q.bfig || [])];
-  if (!list.length) return "";
-  return `<div class="figs">${list.map(f => { const b = /b\d/.test(f.split("/").pop()); return `<button class="figbtn ${b ? "b" : ""}" onclick="zoom('${f}')" aria-label="図を拡大"><img src="${f}" loading="lazy" alt="問題の図${b ? "（別冊）" : ""}"></button>`; }).join("")}</div>`;
+  // スキャンの回の別冊：別冊全体をめくって見る（各ページの図の上に No. が印刷されている）
+  const book = q.book ? `<button class="bookbtn" onclick='zoom(${JSON.stringify(q.book)})'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span>別冊を見る<small>${q.book.length}ページ。問題の No. の図をさがしてください</small></span></button>` : "";
+  if (!list.length) return book;
+  return book + `<div class="figs">${list.map(f => { const b = /b\d/.test(f.split("/").pop()); return `<button class="figbtn ${b ? "b" : ""}" onclick="zoom('${f}')" aria-label="図を拡大"><img src="${f}" loading="lazy" alt="問題の図${b ? "（別冊）" : ""}"></button>`; }).join("")}</div>`;
 }
 function qHead(q, noMark) {
   const tags = [KIND[kind(q)], q.two ? "2つ選ぶ" : "", q.ex ? "採点除外" : ""].filter(Boolean);
   return `<div class="qhead"><span class="qno">${q.n}</span><span class="qmeta"><b>第${q.r}回 ${SES[q.s]}</b>${tags.map(t => `<span class="tag ${t === "採点除外" ? "" : "g"}">${t}</span>`).join("")}</span></div>` +
     (noMark ? "" : `<button class="mark ${S.marks[q.id] ? "on" : ""}" onclick="toggleMark('${q.id}')" aria-pressed="${!!S.marks[q.id]}">付箋</button>`);
 }
+// 選択肢が番号だけ（図や画像の中に選択肢がある）なら、番号を横一列に並べる
+const numOnly = q => q.c.every((c, i) => c === String(i + 1));
+function qImgs(q) {
+  return `<div class="figs qimgs">${q.img.map(f => `<button class="figbtn qimg" onclick="zoom('${f}')" aria-label="問題を拡大"><img src="${f}" loading="lazy" alt="問題文（問題冊子の画像）"></button>`).join("")}</div>`;
+}
 function qBody(q) {
   let h = "";
   if (q.case) h += `<div class="case"><p class="case-h">次の文により、${q.cs.join("、")}の問いに答えよ。</p><p>${esc(q.case).replace(/\n/g, "<br>")}</p></div>`;
-  h += `<p class="qtext">${esc(q.q).replace(/\n/g, "<br>")}</p>` + figs(q);
+  // 文字を取り出せないスキャン画像の回は、問題冊子の画像をそのまま見せる（読み取りの誤りを入れないため）
+  // 症例文の画像 → 問題の画像 → 別冊 の順
+  if (q.img) h += `<p class="small imgnote">この回は問題冊子の画像で表示しています。番号を選んで答えてください。</p>` + (q.cfig ? qImgs({ img: q.cfig }) : "") + qImgs(q) + figs({ ...q, cfig: null });
+  else h += `<p class="qtext">${esc(q.q).replace(/\n/g, "<br>")}</p>` + figs(q);
   return h;
 }
 function showQ() {
@@ -210,7 +222,7 @@ function showQ() {
   Q.picks = []; Q.done = false;
   let h = `<div class="qtop">${back("Q.back()", "終わる")}<div class="bar"><i style="width:${(Q.i) / Q.list.length * 100}%"></i></div><span class="small num">${Q.i + 1} / ${Q.list.length}</span></div>`;
   h += `<article class="page">${qHead(q) + qBody(q)}</article>`;
-  h += `<div id="chs">${q.c.map((c, i) => `<button class="choice" data-i="${i + 1}" onclick="pick(${i + 1})"><span class="no">${i + 1}</span><span>${esc(c)}</span></button>`).join("")}</div>`;
+  h += `<div id="chs" class="${numOnly(q) ? "nums" : ""}">${q.c.map((c, i) => `<button class="choice" data-i="${i + 1}" onclick="pick(${i + 1})"><span class="no">${i + 1}</span><span>${esc(c)}</span></button>`).join("")}</div>`;
   h += `<div id="after"></div>`;
   h += q.two ? `<button class="big" id="judge" onclick="judge()" disabled>2つ選んで答え合わせ</button>` : "";
   $("quiz").innerHTML = h;
@@ -292,7 +304,7 @@ function examRender(showPal) {
   let h = `<div class="mhead"><span class="mt"><b>第${C.r}回 ${SES[C.s]}</b><span class="small">${done}/100 解答</span><span class="bar"><i style="width:${done}%"></i></span></span><span class="clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 3h4"/></svg><span id="mtime" class="mtime num">${fmtTime(C.left)}</span></span></div>`;
   if (showPal) h += `<div class="pal" aria-label="解答用紙">${qs.map((x, i) => `<button class="${(C.picks[x.n] || []).length ? "done" : ""} ${i === C.idx ? "cur" : ""}" onclick="S.cur.idx=${i};examRender()">${x.n}</button>`).join("")}</div>`;
   h += `<article class="page">${qHead(q, true) + qBody(q)}</article>`;
-  h += `<div id="chs">${q.c.map((c, i) => `<button class="choice ${picks.includes(i + 1) ? "sel" : ""}" onclick="examPick(${i + 1})"><span class="no">${i + 1}</span><span>${esc(c)}</span></button>`).join("")}</div>`;
+  h += `<div id="chs" class="${numOnly(q) ? "nums" : ""}">${q.c.map((c, i) => `<button class="choice ${picks.includes(i + 1) ? "sel" : ""}" onclick="examPick(${i + 1})"><span class="no">${i + 1}</span><span>${esc(c)}</span></button>`).join("")}</div>`;
   h += `<div class="row examnav"><button class="big sec" onclick="examMove(-1)" ${C.idx === 0 ? "disabled" : ""}>前へ</button><button class="big sec" onclick="examRender(${!showPal})">${showPal ? "用紙を閉じる" : "解答用紙"}</button><button class="big sec" onclick="examMove(1)" ${C.idx === 99 ? "disabled" : ""}>次へ</button></div>`;
   h += `<button class="big finish" onclick="examFinish()">解答を終えて採点する</button><button class="link" onclick="examQuit()">中断してホームへ（続きは後で）</button>`;
   $("exam").innerHTML = h;
@@ -325,16 +337,16 @@ async function examFinish(timeUp, force) {
   // 合格基準は午前・午後の合計で決まるので、1回分はその回の基準の割合を目安にする
   const P = KAKO.rounds.find(x => x.r === C.r).pass;
   const tr = P ? P.t / P.tm : 0.6, jr = P ? P.j / P.jm : 0.35;
-  const okT = score >= max * tr, okJ = j >= jm * jr;
+  const okT = score >= max * tr, okJ = !jm || j >= jm * jr;
   const gauge = (name, v, m, ratio) => `<div class="gauge"><div class="gauge-h"><span>${name}</span><span><b>${v}</b> / ${m}点</span></div>
     <div class="gauge-t"><i style="width:${v / m * 100}%"></i><s style="left:calc(${ratio * 100}% - 1px)"></s></div>
     <div class="gauge-c"><span style="left:${ratio * 100}%" data-l="合格の目安 ${Math.ceil(m * ratio)}点"></span></div></div>`;
   let h = `<section class="result"><h2>第${C.r}回 ${SES[C.s]}の結果</h2>
     <p class="score">${score}<small>/${max}点</small></p>
     <p class="hint">得点率 ${rate}%${timeUp ? "・時間切れで採点しました" : ""}</p>
-    ${gauge("総得点", score, max, tr)}${gauge("実地問題（1〜20問）", j, jm, jr)}
+    ${gauge("総得点", score, max, tr)}${jm ? gauge("実地問題（1〜20問）", j, jm, jr) : ""}
     <p class="verdict">${okT && okJ ? PEN_O + "<span>合格基準の割合を、この1回分で超えています。</span>" : PEN_V + `<span>${!okT ? "総得点" : "実地問題"}が合格基準の割合に届いていません。</span>`}</p>
-    <p class="small">合格基準は午前・午後を合わせた点数で決まります。ここでは${P ? `第${C.r}回の基準（総得点 ${P.t}/${P.tm}点・実地 ${P.j}/${P.jm}点）` : "総得点6割・実地3割5分"}と同じ割合を目安にしています。</p>
+    <p class="small">合格基準は午前・午後を合わせた点数で決まります。ここでは${P ? `第${C.r}回の基準（総得点 ${P.t}/${P.tm}点・実地 ${P.j}/${P.jm}点）` : (jm ? "総得点6割・実地3割5分" : "総得点6割（この回は合格基準を確かめられていないため）")}と同じ割合を目安にしています。</p>
     <button class="big" onclick="openRound(${C.r})">回の画面へ</button></section>
     <div class="sec-h"><h2>答え合わせ</h2><span class="hint">まちがえた問題から</span></div>`;
   res.sort((a, b) => (a.ok === false ? 0 : 1) - (b.ok === false ? 0 : 1) || a.q.n - b.q.n);
@@ -359,7 +371,13 @@ function ask(msg, yes = "はい", no = "やめる") {
 }
 
 // ---------- 図の拡大 ----------
-function zoom(src) { const z = $("zoom"); z.querySelector("img").src = src; z.classList.remove("hide"); }
+function zoom(src) {
+  const z = $("zoom"), box = z.querySelector(".zbox");
+  const list = Array.isArray(src) ? src : [src];
+  box.innerHTML = list.map(s => `<img src="${s}" alt="">`).join("");
+  box.classList.toggle("many", list.length > 1); box.scrollTop = 0;
+  z.classList.remove("hide");
+}
 $("zoom").onclick = e => { if (e.target.closest(".zclose") || e.target === $("zoom")) $("zoom").classList.add("hide"); };
 
 // ---------- 情報 ----------
@@ -368,11 +386,12 @@ function about() {
   $("about").innerHTML = `<div class="sec-h"><h2>このアプリについて</h2></div>
   <section class="card"><h3>収録している問題</h3>
     <p>${KAKO.rounds.map(R => "第" + R.r + "回").join("・")}の理学療法士国家試験、計${n}問（各回 午前100問・午後100問）。解説つきは${ex}問です。</p>
-    <p>厚生労働省が公開している第41〜61回の問題を、順に追加しています。図は問題冊子・別冊から切り出しています。</p>
+    <p>図は問題冊子・別冊から切り出しています。第41〜46回と第53回は、厚生労働省のPDFが文字のないスキャン画像なので、読み取りの誤りが入らないよう問題冊子の画像をそのまま表示しています。</p>
+    <p>第46回以前は今と出題の区分（実地問題など）が違い、区分と合格基準を確かめられていないため、1問1点で集計しています。</p>
     <p>採点除外になった問題は「採点除外」と表示し、点数に入れません。複数の正答が認められた問題は、どれを選んでも正解になります。</p></section>
   <section class="card"><h3>出典</h3>
     <p>問題と正答は、厚生労働省ホームページで公開されている「理学療法士国家試験の問題および正答」を加工して作成しています（公共データ利用規約 第1.0版）。各回の出典は、回の画面のいちばん下に載せています。</p>
-    <p>問題文はPDFから取り出したもので、表示の都合で改行や組合せの区切り（―）などの形を変えています。解説は独自に作成したもので、厚生労働省が作成したものではありません。</p>
+    <p>問題文はPDFから取り出したもので、表示の都合で改行や組合せの区切り（―）などの形を変えています。分数の式など、1行に直したものもあります。解説は独自に作成したもので、厚生労働省が作成したものではありません。</p>
     <p class="small"><a href="https://www.mhlw.go.jp/chosakuken/index.html" target="_blank" rel="noopener">厚生労働省ホームページの利用規約</a></p></section>
   <section class="card"><h3>記録</h3>
     <p>解いた記録はこの端末のブラウザにだけ保存されます（理学療法士国試アプリの記録とは別です）。</p>

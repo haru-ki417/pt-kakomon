@@ -3,11 +3,17 @@ import pymupdf as fitz, re, json, sys, unicodedata
 def norm(s):
     return s.replace("\u3000"," ").rstrip()
 import figures
-QRE=re.compile(r"^[\s\u3000]*(\d{1,3})(?:[\s\u3000]+(.*))?$")
+QRE=re.compile(r"^[\s\u3000]*(\d{1,3})(?:[\s\u3000]+(?!歳|か月|ヶ月|週間|時間)(.*))?$")
 CASE=re.compile(r"次の文により[、，,]?\s*(\d+)\s*[、，,～〜]\s*(\d+)(?:\s*[、，,]\s*(\d+))?\s*の問いに答えよ")
 # 外字（字の代わりに小さな画像で印刷された字）。目で確かめて登録したもの：(ファイル, ページ, x) → 字
 GAIJI={("49_am",18,406):"θ",("49_am",37,233):"θ",("49_am",37,147):"θ",("49_am",37,149):"θ",("49_am",37,203):"θ",("49_am",43,118):"梢",("49_pm",24,105):"梢",("49_pm",25,118):"梢",("50_pm",25,112):"疼",("50_pm",28,112):"疼"}
 import os
+from fontmap_sheet import suspicious
+GLYPH_ROUNDS={47,48,51,52,54,55,56,57}
+_gm=os.path.join(os.path.dirname(os.path.abspath(__file__)),"glyphmap.json")
+GMAP=json.load(open(_gm,encoding="utf-8")) if os.path.exists(_gm) else {}
+_am=os.path.join(os.path.dirname(os.path.abspath(__file__)),"asciimap.json")   # 英数字のコードで入っていた字（asciicheck.py）
+if os.path.exists(_am): GMAP.update(json.load(open(_am,encoding="utf-8")))
 def gaiji_hits(page):
     hs=[]
     lines=[(fitz.Rect(l["bbox"]),l["spans"][0]["size"]) for b in page.get_text("dict")["blocks"] for l in b.get("lines",[]) if "".join(s["text"] for s in l["spans"]).strip()]
@@ -20,14 +26,28 @@ def gaiji_hits(page):
     return hs
 def lines_of(pdf):
     d=fitz.open(pdf); out=[]; tag=os.path.basename(pdf)[:-4]
+    r_,s_=tag.split("_")[0],tag.split("_")[1]
+    GR=f"{r_}{s_}" if int(r_) in GLYPH_ROUNDS else None
     for pn,p in enumerate(d):
+        # 第47・48回の問題冊子は大きい紙（729×1032）の真ん中にA4の版面がある。A4の範囲に切りそろえて、ほかの回と同じ座標にする
+        ox=oy=0
+        if abs(p.rect.width-729)<2 and abs(p.rect.height-1032)<2: p.set_cropbox(fitz.Rect(67,95,662,937));ox,oy=67,95
         H=p.rect.height
         gh=gaiji_hits(p);usedg=set()
         figs=[c for c in figures.clusters(figures.graphics_nochoice(p)) if c.width>40 and c.height>30]
         for b in p.get_text("rawdict")["blocks"]:
             if b["type"]!=0: continue
             for l in b["lines"]:
-                chars=[c for s in l["spans"] for c in s["chars"] if not re.match(r"[\x00-\x08\x0b-\x1f]",c["c"])]   # 見えない制御文字は捨てる
+                chars=[]
+                for s in l["spans"]:
+                    for c in s["chars"]:
+                        ch=c["c"]
+                        if GR:   # 字の割り当てが崩れている回：形で読んだ字に置きかえる（glyphcls.py）
+                            k=f"{GR}|{pn}|{round((c['bbox'][0]+ox)*4)}|{round((c['bbox'][1]+oy)*4)}"
+                            if k in GMAP: ch=GMAP[k]
+                            elif ch not in " \u3000\u2002\u2003" and suspicious(s["font"],ch): ch="〓"
+                        if re.match(r"[\x00-\x08\x0b-\x1f]",ch): continue   # 見えない制御文字は捨てる
+                        chars.append(dict(c,c=ch))
                 t="".join(c["c"] for c in chars)
                 if not t.strip(): continue
                 x0,y0,x1,y1=l["bbox"]
@@ -65,7 +85,7 @@ def lines_of(pdf):
     # ページごとに上から順（同じ高さなら左から）に並べる
     out.sort(key=lambda l:(l["p"],round(l["y"]/3),l["x"]))
     return d,out
-CRE=re.compile(r"^[\s\u3000]*([1-5１-５])[\.．．、][\s\u3000]*(.*)$")
+CRE=re.compile(r"^[\s\u3000]*([1-5１-５])(?:[．．、]|\.(?![0-9]))[\s\u3000]*(.*)$")   # 「5.1 kgf」の小数は選択肢番号ではない
 def join(a,b):
     if not a: return b
     if re.search(r"[A-Za-z0-9]$",a) and re.match(r"^[A-Za-z]",b): return a+" "+b

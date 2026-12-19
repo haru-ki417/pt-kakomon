@@ -50,9 +50,18 @@ def union(rs):
     u=fitz.Rect(rs[0])
     for r in rs[1:]: u|=r
     return u
-def render(page,rect,path,zoom=2.4):
+def page_rot(page):
+    """別冊のページが横向きに印刷されているとき（「No.」の文字が縦に並ぶ）、正しい向きに戻す回転角"""
+    for b in page.get_text("dict")["blocks"]:
+        for l in b.get("lines",[]):
+            if "No" in "".join(s["text"] for s in l["spans"]):
+                if tuple(l["dir"])==(0.0,-1.0): return -90
+                if tuple(l["dir"])==(0.0,1.0): return 90
+    return 0
+def render(page,rect,path,zoom=2.4,rotate=0):
     pix=page.get_pixmap(matrix=fitz.Matrix(zoom,zoom),clip=rect,alpha=False)
     im=Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB")
+    if rotate: im=im.rotate(rotate,expand=True,fillcolor=(255,255,255))
     # 余白を詰める
     g=im.convert("L").point(lambda v:0 if v>245 else 255); bb=g.getbbox()
     if bb: im=im.crop((max(0,bb[0]-8),max(0,bb[1]-8),min(im.width,bb[2]+8),min(im.height,bb[3]+8)))
@@ -116,19 +125,52 @@ def crop_question(doc,regs,n,path):
     for k,(pg,u) in enumerate(shots):
         out.append(render(pg,u,path.replace(".webp",f"_{k+1}.webp")))
     return out
+def ocr_labels(page):
+    """いくつかの倍率で試して、見つかった番号をまとめる（読み取りは倍率でぶれることがある）"""
+    labs=[]
+    for z in (3,4,2.5):
+        for no,y in _ocr_labels(page,z):
+            if not any(n==no and abs(y-v)<10 for n,v in labs): labs.append((no,y))
+    return labs
+def _ocr_labels(page,Z):
+    """「No. 3」が字ではなく線や画像で印刷されている別冊のために、ページを横長の帯に分けて画像にし、読み取る（tesseract）"""
+    import subprocess,tempfile,os
+    H=page.rect.height;W=page.rect.width
+    labs=[]
+    with tempfile.TemporaryDirectory() as td:
+        y0=0
+        while y0<H*FOOT:
+            clip=fitz.Rect(0,y0,W,min(H,y0+H*0.14))
+            fn=os.path.join(td,"p.png");page.get_pixmap(matrix=fitz.Matrix(Z,Z),clip=clip,colorspace=fitz.csGRAY).save(fn)
+            out=subprocess.run(["tesseract",fn,"-","--psm","11","-l","eng","tsv"],capture_output=True,text=True,env=dict(os.environ,OMP_THREAD_LIMIT="1")).stdout
+            words=[l.split("\t") for l in out.splitlines()[1:]]
+            words=[w for w in words if len(w)==12 and w[11].strip()]
+            for w in words:
+                t=w[11].strip();x,y,wd=int(w[6]),int(w[7]),int(w[8])
+                m=re.fullmatch(r"N[oO0][\.,]?(\d{1,2})",t)
+                no=int(m.group(1)) if m else None
+                if no is None and re.fullmatch(r"N[oO0][\.,]?",t):
+                    cand=[v for v in words if re.fullmatch(r"\d{1,2}",v[11].strip()) and abs(int(v[7])-y)<20 and 0<int(v[6])-(x+wd)<70*Z]
+                    cand.sort(key=lambda v:int(v[6]))
+                    if cand: no=int(cand[0][11].strip())
+                yy=y0+y/Z
+                if no is not None and yy<H*FOOT and not any(n==no and abs(yy-v)<10 for n,v in labs): labs.append((no,yy))
+            y0+=H*0.1
+    return labs
 def bessatsu(doc):
     """別冊の No. ごとの範囲 {No: [(page,rect)]}"""
     res={}
     for page in doc:
         H=page.rect.height
         labs=[]
-        for b in page.get_text("dict")["blocks"]:
-            if b["type"]!=0: continue
-            for l in b["lines"]:
-                t="".join(s["text"] for s in l["spans"])
-                t=t.translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉","0123456789"))
-                m=re.search(r"No\.?[\s\u3000]*(\d+)",t)
-                if m and l["bbox"][1]<H*FOOT: labs.append((int(m.group(1)),l["bbox"][1]))
+        LS=[(("".join(s["text"] for s in l["spans"])).translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉","0123456789")),l["bbox"]) for b in page.get_text("dict")["blocks"] if b["type"]==0 for l in b["lines"]]
+        for t,bb in LS:
+            m=re.search(r"No\.?[\s\u3000]*(\d+)",t)
+            if not m and re.fullmatch(r"\s*No\.?\s*",t):   # 「No.」と番号が別の行になっている別冊
+                near=[(x,b2) for x,b2 in LS if re.fullmatch(r"\s*\d{1,2}\s*",x) and ((abs(b2[1]-bb[1])<6 and 0<=b2[0]-bb[2]<40) or (abs(b2[0]-bb[0])<6 and 0<=bb[1]-b2[3]<40))]   # 横書き・縦向き
+                if near: m=re.match(r"\s*(\d+)",min(near,key=lambda v:v[1][0])[0])
+            if m and bb[1]<H*FOOT: labs.append((int(m.group(1)),bb[1]))
+        if not labs: labs=ocr_labels(page)
         labs.sort(key=lambda x:x[1])
         gs=graphics(page)
         for i,(no,y) in enumerate(labs):
