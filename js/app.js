@@ -38,6 +38,15 @@ function stats(qs) {
   return { done, right, all: qs.length, rate: done ? Math.round(right / done * 100) : null };
 }
 
+// ---------- 小さな部品 ----------
+const FIRST = 41, LAST = 61;                       // 厚生労働省が公開している回（第41回 2006年〜第61回 2026年）
+const yearOf = r => r + 1965;
+const back = (onclick, text) => `<button class="back" onclick="${onclick}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${text}</button>`;
+// 赤ペンの ○（正解）と レ（まちがい）。描く動きは一度だけ
+const PEN_O = `<svg class="pen o" viewBox="0 0 60 60" aria-hidden="true"><path pathLength="1" d="M34 6C50 6 57 18 55 32C53 46 40 54 26 53C12 52 4 41 6 27C8 15 19 6 38 9"/></svg>`;
+const PEN_V = `<svg class="pen v" viewBox="0 0 60 60" aria-hidden="true"><path pathLength="1" d="M8 30C12 35 16 42 20 50C29 33 41 18 56 6"/></svg>`;
+const fmtDate = s => { const d = new Date(s); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`; };
+
 // ---------- 画面の切り替え ----------
 const VIEWS = ["home", "rounds", "round", "quiz", "exam", "about"];
 function go(v, keep) {
@@ -50,70 +59,95 @@ function go(v, keep) {
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => go(t.dataset.v));
 
 // ---------- ホーム ----------
+function shelf() {
+  const have = new Map(KAKO.rounds.map(R => [R.r, R]));
+  let sp = "", nums = "";
+  for (let r = FIRST; r <= LAST; r++) {
+    const R = have.get(r);
+    if (R) {
+      const st = stats(R.qs);
+      sp += `<button class="spine ${r === LAST ? "new" : ""}" onclick="openRound(${r})" aria-label="第${r}回（${st.done}/${st.all}問）"><i style="height:${Math.round(st.done / st.all * 100)}%"></i></button>`;
+      nums += `<span>${r}</span>`;
+    } else {
+      sp += `<span class="spine soon" aria-label="第${r}回（準備中）"></span>`;
+      nums += `<span class="soon">${r}</span>`;
+    }
+  }
+  return `<section class="shelf"><div class="shelf-h"><b>第${FIRST}回〜第${LAST}回</b><span>収録 ${KAKO.rounds.length}回・準備中 ${LAST - FIRST + 1 - KAKO.rounds.length}回</span></div>
+    <div class="spines">${sp}</div><div class="spine-n">${nums}</div>
+    <div class="shelf-y"><span>${yearOf(FIRST)}年</span><span>${yearOf(LAST)}年</span></div>
+    <div class="legend"><span><i class="f"></i>解いた分</span><span><i></i>収録済み</span><span><i class="s"></i>準備中</span></div></section>`;
+}
 function home() {
   const st = stats(ALL);
   const wrong = ALL.filter(q => S.ans[q.id] && S.ans[q.id].last < 0 && !q.ex);
   const marked = ALL.filter(q => S.marks[q.id]);
   const resume = S.cur && S.cur.mode === "exam" ? S.cur : null;
   const byKind = k => stats(ALL.filter(q => kind(q) === k));
-  let h = `<section class="hero-k">
-    <p class="k-lead">厚生労働省が公開している本物の過去問を、本番と同じ形で解けます。</p>
-    <dl class="stats">
+  let h = `<div class="desk-h"><h2>本物の過去問を、<br>本番と同じ形で。</h2><p>厚生労働省が公開している問題と正答をそのまま使っています。</p></div>`;
+  h += shelf();
+  h += `<dl class="stats">
       <div><dt>解いた問題</dt><dd class="num">${st.done}<small>/${st.all}</small></dd></div>
       <div><dt>正答率</dt><dd class="num">${st.rate ?? "—"}<small>${st.rate == null ? "" : "%"}</small></dd></div>
-      <div><dt>収録</dt><dd class="num">${KAKO.rounds.length}<small>回分</small></dd></div>
-    </dl></section>`;
+      <div><dt>本番形式</dt><dd class="num">${S.exams.length}<small>回</small></dd></div>
+    </dl>`;
   if (resume) h += `<section class="card"><div class="sec-h"><h2>本番形式の続き</h2></div>
     <p class="hint">第${resume.r}回 ${SES[resume.s]}。残り時間 ${fmtTime(resume.left)}</p>
     <button class="big" onclick="examResume()">続きから解く</button></section>`;
   h += `<section class="card"><div class="sec-h"><h2>解き直す</h2></div><div class="list">
     <button class="li" onclick="startSet('wrong')" ${wrong.length ? "" : "disabled"}><span>前回まちがえた問題<small>正解するとこの一覧から外れます</small></span><span class="li-n num">${wrong.length}</span></button>
-    <button class="li" onclick="startSet('mark')" ${marked.length ? "" : "disabled"}><span>あとで見る印をつけた問題<small>問題の右上の「印」で追加</small></span><span class="li-n num">${marked.length}</span></button>
+    <button class="li" onclick="startSet('mark')" ${marked.length ? "" : "disabled"}><span>付箋をつけた問題<small>問題の右上の付箋でつけ外しできます</small></span><span class="li-n num">${marked.length}</span></button>
     <button class="li" onclick="startSet('new')"><span>まだ解いていない問題から20問<small>新しい回から順に出します</small></span></button>
     <button class="li" onclick="startSet('rand')"><span>全部の回からランダムに20問</span></button>
   </div></section>`;
   h += `<section class="card"><div class="sec-h"><h2>区分で解く</h2><span class="hint">各回の午前・午後</span></div><div class="list">` +
     ["jit", "pt", "base"].map(k => { const s = byKind(k); return `<button class="li" onclick="startSet('k:${k}')"><span>${KIND[k]}<small>${k === "jit" ? "1〜20問（1問3点）" : k === "pt" ? "21〜50問" : "51〜100問（作業療法士と共通）"}・正答率 ${s.rate ?? "—"}${s.rate == null ? "" : "%"}</small></span><span class="li-n num">${s.done}/${s.all}</span></button>`; }).join("") +
     `</div><p class="hint">ランダムに20問ずつ出します。</p></section>`;
-  h += `<section class="card"><div class="sec-h"><h2>回ごとに解く</h2></div>
-    <p class="hint">本番と同じ100問・160分の形式と、1問ずつ答え合わせする練習ができます。</p>
-    <button class="big sec" onclick="go('rounds')">回の一覧を開く</button></section>`;
   $("home").innerHTML = h;
 }
 
 // ---------- 回の一覧 ----------
 function rounds() {
+  const have = new Map(KAKO.rounds.map(R => [R.r, R]));
   let h = `<div class="sec-h"><h2>回ごと</h2><span class="hint">新しい回から</span></div>`;
-  h += KAKO.rounds.map(R => {
-    const st = stats(R.qs);
-    const d = new Date(R.date);
-    const best = S.exams.filter(e => e.r === R.r);
-    return `<button class="trow" onclick="openRound(${R.r})"><span class="tname">第${R.r}回<small>${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 実施${best.length ? `・本番形式 ${best.length}回` : ""}</small></span>
-      <span class="rprog"><span class="num">${st.done}<small>/${st.all}</small></span><i style="width:${Math.round(st.done / st.all * 100)}%"></i></span></button>`;
-  }).join("");
-  h += `<p class="hint">いま収録しているのは ${KAKO.rounds.map(R => "第" + R.r + "回").join("・")} です。ほかの回（第41〜61回）も順に追加します。</p>`;
+  for (let r = LAST; r >= FIRST; r--) {
+    const R = have.get(r);
+    if (!R) {
+      h += `<div class="cover-row soon"><span class="booklet"><small>第</small><b>${r}</b></span><span class="cover-body"><span class="cover-t"><b>第${r}回</b><span>${yearOf(r)}年</span></span>準備中（1字ずつ確かめて追加します）</span></div>`;
+      continue;
+    }
+    const sess = s => { const st = stats(R.qs.filter(q => q.s === s)); return `<span class="sessbar"><span>${SES[s]}</span><u><i style="width:${st.done}%"></i></u><span class="num">${st.done}<small>/100</small></span></span>`; };
+    const ex = S.exams.filter(e => e.r === r);
+    h += `<button class="cover-row trow" onclick="openRound(${r})"><span class="booklet"><small>第</small><b>${r}</b></span>
+      <span class="cover-body"><span class="cover-t"><b>第${r}回</b><span>${fmtDate(R.date)}${ex.length ? `・本番形式 ${ex.length}回` : ""}</span></span>${sess("am")}${sess("pm")}</span></button>`;
+  }
   $("rounds").innerHTML = h;
 }
 
-// ---------- 回の画面 ----------
+// ---------- 回の画面：表紙と解答用紙 ----------
+const BANDS = [["jit", 1, 20, "実地問題", "1問3点"], ["pt", 21, 50, "専門（理学療法）", "1問1点"], ["base", 51, 100, "専門基礎", "作業療法士と共通"]];
 function openRound(r) {
   const R = KAKO.rounds.find(x => x.r === r);
-  const d = new Date(R.date);
   const P = R.pass;
-  let h = `<button class="link" onclick="go('rounds')">← 回の一覧</button>
-    <div class="sec-h"><h2>第${R.r}回 理学療法士国家試験</h2></div>
-    <p class="hint">${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 実施。${P ? `合格基準は総得点 ${P.t}点以上（${P.tm}点満点）かつ実地問題 ${P.j}点以上（${P.jm}点満点）。` : "合格基準は総得点・実地問題ともおよそ6割と3割強が目安です。"}</p>
-    ${R.note ? `<p class="note">${esc(R.note)}</p>` : ""}`;
+  let h = back("go('rounds')", "回の一覧") + `<section class="cover">
+      <p class="cover-sub">理学療法士国家試験</p>
+      <p class="cover-no">第<b>${R.r}</b>回</p>
+      <p class="cover-date">${fmtDate(R.date)} 実施（${yearOf(R.r)}年）</p>
+      ${P ? `<dl class="passbox"><div><dt>合格基準：総得点</dt><dd><span class="num">${P.t}</span><small>点以上 / ${P.tm}点</small></dd></div><div><dt>合格基準：実地問題</dt><dd><span class="num">${P.j}</span><small>点以上 / ${P.jm}点</small></dd></div></dl>
+      <p class="passcap">午前と午後を合わせた点数で、両方を満たすと合格です。</p>`
+        : `<p class="passcap">この回の合格基準は、厚生労働省の発表を確かめられていません。目安は総得点の約6割です。</p>`}
+    </section>${R.note ? `<p class="note">${esc(R.note)}</p>` : ""}`;
   ["am", "pm"].forEach(s => {
     const qs = R.qs.filter(q => q.s === s);
     const st = stats(qs);
     const ex = S.exams.filter(e => e.r === r && e.s === s);
     const last = ex[ex.length - 1];
-    h += `<section class="card"><div class="sec-h"><h2>${SES[s]}</h2><span class="num">${st.done}<small>/100</small></span></div>
-      <div class="bar"><i style="width:${st.done}%"></i></div>
-      ${last ? `<p class="hint">前回の本番形式：${last.score}点／${last.max}点（${Math.round(last.score / last.max * 100)}%）</p>` : ""}
-      <div class="row"><button class="big" onclick="examStart(${r},'${s}')">本番形式で解く</button><button class="big sec" onclick="startRound(${r},'${s}')">1問ずつ練習</button></div>
-      <div class="qgrid">${qs.map(q => { const a = S.ans[q.id]; return `<button class="qg ${q.ex ? "ex" : a ? (a.last > 0 ? "ok" : "ng") : ""}" onclick="startRound(${r},'${s}',${q.n})" aria-label="${q.n}問">${q.n}</button>`; }).join("")}</div>
+    h += `<section class="answersheet"><div class="as-h"><h2>${SES[s]}<small>解答用紙</small></h2><span class="num">${st.done}<small>/100</small></span></div>
+      ${last ? `<p class="lastexam">前回の本番形式 <b>${last.score}</b>/${last.max}点（${Math.round(last.score / last.max * 100)}%）</p>` : ""}` +
+      BANDS.map(([k, a, b, name, note]) => `<div class="band">${name}<span>${a}〜${b}問・${note}</span></div><div class="qgrid">` +
+        qs.filter(q => q.n >= a && q.n <= b).map(q => { const x = S.ans[q.id]; return `<button class="qg ${q.ex ? "ex" : x ? (x.last > 0 ? "ok" : "ng") : ""}" onclick="startRound(${r},'${s}',${q.n})" aria-label="${q.n}問${q.ex ? "（採点除外）" : x ? (x.last > 0 ? "（正解）" : "（不正解）") : ""}">${q.n}</button>`; }).join("") + `</div>`).join("") +
+      `<p class="sheet-key"><span><em>○</em> 前回正解</span><span><em>レ</em> 前回まちがい</span><span>斜線 採点除外</span><span>番号を押すとその問題から</span></p>
+      <div class="row as-actions"><button class="big" onclick="examStart(${r},'${s}')">本番形式で解く</button><button class="big sec" onclick="startRound(${r},'${s}')">1問ずつ練習</button></div>
     </section>`;
   });
   if (S.exams.some(e => e.r === r)) {
@@ -158,11 +192,12 @@ function withCase(pool) {
 function figs(q) {
   const list = [...(q.cfig || []), ...(q.fig || []), ...(q.bfig || [])];
   if (!list.length) return "";
-  return `<div class="figs">${list.map(f => `<button class="figbtn" onclick="zoom('${f}')" aria-label="図を拡大"><img src="${f}" loading="lazy" alt="問題の図${/b\d/.test(f.split("/").pop()) ? "（別冊）" : ""}"></button>`).join("")}</div>`;
+  return `<div class="figs">${list.map(f => { const b = /b\d/.test(f.split("/").pop()); return `<button class="figbtn ${b ? "b" : ""}" onclick="zoom('${f}')" aria-label="図を拡大"><img src="${f}" loading="lazy" alt="問題の図${b ? "（別冊）" : ""}"></button>`; }).join("")}</div>`;
 }
-function qHead(q) {
+function qHead(q, noMark) {
   const tags = [KIND[kind(q)], q.two ? "2つ選ぶ" : "", q.ex ? "採点除外" : ""].filter(Boolean);
-  return `<div class="meta"><span>${esc(label(q))}${tags.map(t => `<span class="tag ${t === "採点除外" ? "" : "g"}">${t}</span>`).join("")}</span><button class="mark ${S.marks[q.id] ? "on" : ""}" onclick="toggleMark('${q.id}')">${S.marks[q.id] ? "印あり" : "印"}</button></div>`;
+  return `<div class="qhead"><span class="qno">${q.n}</span><span class="qmeta"><b>第${q.r}回 ${SES[q.s]}</b>${tags.map(t => `<span class="tag ${t === "採点除外" ? "" : "g"}">${t}</span>`).join("")}</span></div>` +
+    (noMark ? "" : `<button class="mark ${S.marks[q.id] ? "on" : ""}" onclick="toggleMark('${q.id}')" aria-pressed="${!!S.marks[q.id]}">付箋</button>`);
 }
 function qBody(q) {
   let h = "";
@@ -173,9 +208,8 @@ function qBody(q) {
 function showQ() {
   const q = BYID[Q.list[Q.i]];
   Q.picks = []; Q.done = false;
-  let h = `<div class="qtop"><button class="link" onclick="Q.back()">← 終わる</button><span class="small num">${Q.i + 1} / ${Q.list.length}</span></div>`;
-  h += `<div class="bar"><i style="width:${(Q.i) / Q.list.length * 100}%"></i></div>`;
-  h += qHead(q) + qBody(q);
+  let h = `<div class="qtop">${back("Q.back()", "終わる")}<div class="bar"><i style="width:${(Q.i) / Q.list.length * 100}%"></i></div><span class="small num">${Q.i + 1} / ${Q.list.length}</span></div>`;
+  h += `<article class="page">${qHead(q) + qBody(q)}</article>`;
   h += `<div id="chs">${q.c.map((c, i) => `<button class="choice" data-i="${i + 1}" onclick="pick(${i + 1})"><span class="no">${i + 1}</span><span>${esc(c)}</span></button>`).join("")}</div>`;
   h += `<div id="after"></div>`;
   h += q.two ? `<button class="big" id="judge" onclick="judge()" disabled>2つ選んで答え合わせ</button>` : "";
@@ -205,11 +239,14 @@ function judge() {
   const okSet = new Set(q.a.flat());
   document.querySelectorAll("#chs .choice").forEach(b => {
     const i = +b.dataset.i; b.disabled = true;
-    if (okSet.has(i)) b.classList.add("ok"); else if (Q.picks.includes(i)) b.classList.add("ng");
+    if (Q.picks.includes(i)) b.classList.add("picked");
+    if (q.ex) return;
+    if (okSet.has(i)) { b.classList.add("ok"); b.querySelector(".no").insertAdjacentHTML("beforeend", PEN_O); }
+    else if (Q.picks.includes(i)) { b.classList.add("ng"); b.querySelector(".no").insertAdjacentHTML("beforeend", PEN_V); }
   });
   if ($("judge")) $("judge").remove();
   const ex = KAKO.exp[q.id];
-  $("after").innerHTML = `<div class="exp ${ok === false ? "ng" : "ok"}"><b class="v">${ok === null ? "採点除外の問題" : ok ? "正解" : "不正解"}</b>
+  $("after").innerHTML = `<div class="exp ${ok === null ? "ex" : ok ? "ok" : "ng"}">${ok === null ? "" : ok ? PEN_O : PEN_V}<b class="v">${ok === null ? "採点除外の問題" : ok ? "正解" : "不正解"}</b>
     <p class="ans">正答：${esc(answerText(q))}${q.a.length > 1 && !q.ex ? "（複数の正答が認められました）" : ""}</p>
     ${ex ? `<div class="kaisetsu">${ex}</div>` : `<p class="small">解説は準備中です。新しい回から順に追加しています。</p>`}</div>
     <button class="big" onclick="nextQ()">${Q.i + 1 < Q.list.length ? "次の問題" : "おわる"}</button>`;
@@ -225,14 +262,14 @@ function alertDone(n, right) {
 function toggleMark(id) {
   if (S.marks[id]) delete S.marks[id]; else S.marks[id] = 1;
   save();
-  document.querySelectorAll(".mark").forEach(b => { b.classList.toggle("on", !!S.marks[id]); b.textContent = S.marks[id] ? "印あり" : "印"; });
+  document.querySelectorAll(".mark").forEach(b => { b.classList.toggle("on", !!S.marks[id]); b.setAttribute("aria-pressed", !!S.marks[id]); });
 }
 
 // ---------- 本番形式（100問・160分） ----------
 let TIMER = null;
 const fmtTime = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
-function examStart(r, s) {
-  if (S.cur && S.cur.mode === "exam" && !confirm("途中の本番形式があります。新しく始めると途中の分は消えます。始めますか？")) return;
+async function examStart(r, s) {
+  if (S.cur && S.cur.mode === "exam" && !(await ask("途中の本番形式があります。新しく始めると途中の分は消えます。始めますか？", "新しく始める"))) return;
   S.cur = { mode: "exam", r, s, picks: {}, idx: 0, left: EXAM_MIN * 60, started: Date.now() };
   save(); examResume();
 }
@@ -252,12 +289,12 @@ function examQs() { return KAKO.rounds.find(x => x.r === S.cur.r).qs.filter(q =>
 function examRender(showPal) {
   const C = S.cur, qs = examQs(), q = qs[C.idx], picks = C.picks[q.n] || [];
   const done = Object.keys(C.picks).filter(n => (C.picks[n] || []).length).length;
-  let h = `<div class="mhead"><span class="small">第${C.r}回 ${SES[C.s]}・${done}/100 解答</span><span id="mtime" class="mtime">${fmtTime(C.left)}</span></div>`;
-  if (showPal) h += `<div class="pal">${qs.map((x, i) => `<button class="${(C.picks[x.n] || []).length ? "done" : ""} ${i === C.idx ? "cur" : ""}" onclick="S.cur.idx=${i};examRender()">${x.n}</button>`).join("")}</div>`;
-  h += qHead(q).replace(/<button class="mark[^]*?<\/button>/, "") + qBody(q);
+  let h = `<div class="mhead"><span class="mt"><b>第${C.r}回 ${SES[C.s]}</b><span class="small">${done}/100 解答</span><span class="bar"><i style="width:${done}%"></i></span></span><span class="clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 3h4"/></svg><span id="mtime" class="mtime num">${fmtTime(C.left)}</span></span></div>`;
+  if (showPal) h += `<div class="pal" aria-label="解答用紙">${qs.map((x, i) => `<button class="${(C.picks[x.n] || []).length ? "done" : ""} ${i === C.idx ? "cur" : ""}" onclick="S.cur.idx=${i};examRender()">${x.n}</button>`).join("")}</div>`;
+  h += `<article class="page">${qHead(q, true) + qBody(q)}</article>`;
   h += `<div id="chs">${q.c.map((c, i) => `<button class="choice ${picks.includes(i + 1) ? "sel" : ""}" onclick="examPick(${i + 1})"><span class="no">${i + 1}</span><span>${esc(c)}</span></button>`).join("")}</div>`;
-  h += `<div class="row"><button class="big sec" onclick="examMove(-1)" ${C.idx === 0 ? "disabled" : ""}>前へ</button><button class="big sec" onclick="examRender(${!showPal})">${showPal ? "一覧を閉じる" : "問題の一覧"}</button><button class="big sec" onclick="examMove(1)" ${C.idx === 99 ? "disabled" : ""}>次へ</button></div>`;
-  h += `<button class="big" onclick="examFinish()">解答を終えて採点する</button><button class="link" onclick="examQuit()">中断してホームへ（続きは後で）</button>`;
+  h += `<div class="row examnav"><button class="big sec" onclick="examMove(-1)" ${C.idx === 0 ? "disabled" : ""}>前へ</button><button class="big sec" onclick="examRender(${!showPal})">${showPal ? "用紙を閉じる" : "解答用紙"}</button><button class="big sec" onclick="examMove(1)" ${C.idx === 99 ? "disabled" : ""}>次へ</button></div>`;
+  h += `<button class="big finish" onclick="examFinish()">解答を終えて採点する</button><button class="link" onclick="examQuit()">中断してホームへ（続きは後で）</button>`;
   $("exam").innerHTML = h;
   JPW.wrap($("exam"));
 }
@@ -270,10 +307,10 @@ function examPick(i) {
 }
 function examMove(d) { S.cur.idx = Math.min(99, Math.max(0, S.cur.idx + d)); examRender(); window.scrollTo(0, 0); }
 function examQuit() { clearInterval(TIMER); save(); go("home"); }
-function examFinish(timeUp) {
+async function examFinish(timeUp, force) {
   const C = S.cur, qs = examQs();
   const blank = qs.filter(q => !(C.picks[q.n] || []).length).length;
-  if (!timeUp && blank && !confirm(`まだ答えていない問題が ${blank}問 あります。採点しますか？`)) return;
+  if (!timeUp && !force && blank && !(await ask(`まだ答えていない問題が ${blank}問 あります。採点しますか？`, "採点する", "続ける"))) return;
   clearInterval(TIMER);
   let score = 0, max = 0, j = 0, jm = 0;
   const res = qs.map(q => {
@@ -285,20 +322,40 @@ function examFinish(timeUp) {
   S.exams.push({ r: C.r, s: C.s, score, max, j, jm, d: Date.now(), time: EXAM_MIN * 60 - C.left });
   S.cur = null; save();
   const rate = Math.round(score / max * 100);
-  let h = `<div class="card done"><div class="sec-h"><h2>第${C.r}回 ${SES[C.s]}の結果</h2></div>
+  // 合格基準は午前・午後の合計で決まるので、1回分はその回の基準の割合を目安にする
+  const P = KAKO.rounds.find(x => x.r === C.r).pass;
+  const tr = P ? P.t / P.tm : 0.6, jr = P ? P.j / P.jm : 0.35;
+  const okT = score >= max * tr, okJ = j >= jm * jr;
+  const gauge = (name, v, m, ratio) => `<div class="gauge"><div class="gauge-h"><span>${name}</span><span><b>${v}</b> / ${m}点</span></div>
+    <div class="gauge-t"><i style="width:${v / m * 100}%"></i><s style="left:calc(${ratio * 100}% - 1px)"></s></div>
+    <div class="gauge-c"><span style="left:${ratio * 100}%" data-l="合格の目安 ${Math.ceil(m * ratio)}点"></span></div></div>`;
+  let h = `<section class="result"><h2>第${C.r}回 ${SES[C.s]}の結果</h2>
     <p class="score">${score}<small>/${max}点</small></p>
-    <p class="hint center">得点率 ${rate}%・実地問題 ${j}/${jm}点。${timeUp ? "時間切れで採点しました。" : ""}</p>
-    <p class="note">合格基準は午前・午後を合わせて決まります（例：第61回は総得点 6割・実地問題 約35%）。1回分の得点率がおよそ6割を超えていれば合格ラインの目安です。</p>
-    <button class="big" onclick="openRound(${C.r})">回の画面へ</button></div>
+    <p class="hint">得点率 ${rate}%${timeUp ? "・時間切れで採点しました" : ""}</p>
+    ${gauge("総得点", score, max, tr)}${gauge("実地問題（1〜20問）", j, jm, jr)}
+    <p class="verdict">${okT && okJ ? PEN_O + "<span>合格基準の割合を、この1回分で超えています。</span>" : PEN_V + `<span>${!okT ? "総得点" : "実地問題"}が合格基準の割合に届いていません。</span>`}</p>
+    <p class="small">合格基準は午前・午後を合わせた点数で決まります。ここでは${P ? `第${C.r}回の基準（総得点 ${P.t}/${P.tm}点・実地 ${P.j}/${P.jm}点）` : "総得点6割・実地3割5分"}と同じ割合を目安にしています。</p>
+    <button class="big" onclick="openRound(${C.r})">回の画面へ</button></section>
     <div class="sec-h"><h2>答え合わせ</h2><span class="hint">まちがえた問題から</span></div>`;
   res.sort((a, b) => (a.ok === false ? 0 : 1) - (b.ok === false ? 0 : 1) || a.q.n - b.q.n);
-  h += res.map(({ q, p, ok }) => `<details class="rev ${ok === false ? "ng" : "ok"}"><summary>${q.n}問 ${ok === null ? "採点除外" : ok ? "正解" : "不正解"}<span class="small">（あなたの解答：${p.length ? p.join("・") : "なし"}／正答：${esc(answerText(q))}）</span></summary>
+  h += res.map(({ q, p, ok }) => `<details class="rev ${ok === false ? "ng" : "ok"}"><summary>${q.n}問 <span class="rv">${ok === null ? "採点除外" : ok ? "正解" : "不正解"}</span><span class="small">（あなたの解答：${p.length ? p.join("・") : "なし"}／正答：${esc(answerText(q))}）</span></summary>
     ${qBody(q)}<ol class="revc">${q.c.map((c, i) => `<li class="${q.a.flat().includes(i + 1) ? "okc" : p.includes(i + 1) ? "ngc" : ""}">${esc(c)}</li>`).join("")}</ol>
     ${KAKO.exp[q.id] ? `<div class="kaisetsu">${KAKO.exp[q.id]}</div>` : ""}</details>`).join("");
   $("exam").innerHTML = h;
   document.body.classList.remove("exam");
   JPW.wrap($("exam"));
   window.scrollTo(0, 0);
+}
+
+// ---------- 確認の小窓（confirm の代わり。ホーム画面のアプリやプレビューでも同じように動く） ----------
+function ask(msg, yes = "はい", no = "やめる") {
+  return new Promise(res => {
+    const d = document.createElement("div");
+    d.className = "ask"; d.setAttribute("role", "dialog");
+    d.innerHTML = `<div class="ask-box"><p>${esc(msg)}</p><div class="row"><button class="big sec" data-v="0">${esc(no)}</button><button class="big" data-v="1">${esc(yes)}</button></div></div>`;
+    d.onclick = e => { const b = e.target.closest("button"); if (!b) return; d.remove(); res(b.dataset.v === "1"); };
+    document.body.appendChild(d); d.querySelector('[data-v="1"]').focus();
+  });
 }
 
 // ---------- 図の拡大 ----------
@@ -319,7 +376,7 @@ function about() {
     <p class="small"><a href="https://www.mhlw.go.jp/chosakuken/index.html" target="_blank" rel="noopener">厚生労働省ホームページの利用規約</a></p></section>
   <section class="card"><h3>記録</h3>
     <p>解いた記録はこの端末のブラウザにだけ保存されます（理学療法士国試アプリの記録とは別です）。</p>
-    <button class="big sec" onclick="if(confirm('解いた記録をすべて消しますか？元に戻せません。')){S={ans:{},exams:[],cur:null,marks:{}};save();go('home')}">記録をすべて消す</button></section>`;
+    <button class="big sec" onclick="ask('解いた記録をすべて消しますか？元に戻せません。','消す').then(y=>{if(y){S={ans:{},exams:[],cur:null,marks:{}};save();go('home')}})">記録をすべて消す</button></section>`;
 }
 
 window.addEventListener("pagehide", save);
