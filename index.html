@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>理学療法士国家試験 過去問</title>
+<meta name="description" content="理学療法士国家試験の過去問（厚生労働省が公開している問題と正答）を、回ごと・本番形式・分野ごとに解けるアプリ。">
+<link rel="preload" href="fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#eaf0ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1816" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PT過去問">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="appbar"><span class="brand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><h1>理学療法士国家試験 過去問</h1></header>
+  <nav class="tabs" aria-label="画面の切り替え">
+    <button class="tab on" data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg><span>ホーム</span></button>
+    <button class="tab" data-v="rounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6"/></svg><span>回ごと</span></button>
+    <button class="tab" data-v="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.5"/></svg><span>情報</span></button>
+  </nav>
+  <main>
+    <div id="home"></div>
+    <div id="rounds" class="hide"></div>
+    <div id="round" class="hide"></div>
+    <div id="quiz" class="hide"></div>
+    <div id="exam" class="hide"></div>
+    <div id="about" class="hide"></div>
+  </main>
+</div>
+<div id="zoom" class="zoom hide" role="dialog" aria-label="図を拡大"><button class="zclose" aria-label="閉じる">×</button><div class="zbox"><img alt=""></div></div>
+
+<script src="js/kako.js"></script>
+<script src="data/r61.js"></script>
+<script src="data/r60.js"></script>
+<script src="data/r59.js"></script>
+<script src="data/r58.js"></script>
+<script src="data/r50.js"></script>
+<script src="data/r49.js"></script>
+<script src="js/jpwrap.js"></script>
+<script src="js/app.js"></script>
+<script>
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+</body>
+</html>

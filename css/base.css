@@ -1,0 +1,223 @@
+/* 理学療法士国家試験 スマホ演習
+   色：リハ室の白緑の紙（paper）、針葉樹の深い緑（spruce）、角度計の琥珀（amber＝合格ライン・目印）
+   書体：本文は端末の日本語ゴシック、数字は細身の計器のような Barlow Condensed（同梱） */
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-700.woff2) format("woff2")}
+:root{
+  --paper:#eaf0ed;--surface:#fff;--ink:#12302a;--sub:#5b6e69;--line:#d3deda;--line2:#e4ece8;
+  --spruce:#16695a;--spruce-ink:#fff;--tint:#dcebe5;--amber:#c98a12;--amber-soft:#fbefd4;
+  --ok:#16695a;--ok-soft:#dcefe6;--ng:#b0304a;--ng-soft:#f8e1e6;
+  --bg:var(--paper);--card:var(--surface);--accent:var(--spruce);--accent-soft:var(--tint);
+  --num:"Barlow Condensed","Hiragino Sans","Noto Sans JP",sans-serif;
+  --r-panel:20px;--r-ctl:14px;--r-sm:9px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0e1816;--surface:#16231f;--ink:#e2ede9;--sub:#93a8a2;--line:#2a3a36;--line2:#22312d;
+  --spruce:#5cc3aa;--spruce-ink:#06231d;--tint:#1c332d;--amber:#e9b44c;--amber-soft:#3a2f17;
+  --ok:#5cc3aa;--ok-soft:#173129;--ng:#f07a8e;--ng-soft:#3a1e25;}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;font-size:16px;line-height:1.7;letter-spacing:.01em}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:0}
+.wrap{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.hide{display:none}
+/* ことばのまとまり（jpwrap.js）の途中では改行しない。欄に入らないものだけ折り返す */
+.jp{white-space:nowrap}.jp.loose{white-space:normal}
+
+/* ---- 上の帯と、下のナビゲーション ---- */
+.appbar{display:flex;align-items:center;gap:8px;padding:4px 0 10px}
+.brand{display:inline-flex;width:28px;height:28px;border-radius:8px;background:var(--spruce);align-items:center;justify-content:center}
+.brand svg{width:20px;height:20px;fill:none;stroke:var(--spruce-ink);stroke-width:2.2;stroke-linecap:round}
+.brand svg circle{fill:var(--spruce-ink);stroke:none}
+h1{font-size:15px;font-weight:700;margin:0;letter-spacing:.02em}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:0;
+  padding:6px calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tab{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 4px;border:none;background:none;color:var(--sub);font-size:11.5px;font-weight:600}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--spruce)}
+.tab.on svg{stroke-width:2.4}
+body.exam .tabs{display:none}
+body.exam .wrap{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+
+/* ---- 共通の部品 ---- */
+.card{background:var(--surface);border-radius:var(--r-panel);padding:16px;margin-bottom:12px}
+section.today,section.menu,section.fields,section.howto{background:var(--surface);border-radius:var(--r-panel);padding:16px 16px 14px;margin:0 0 14px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sec-h h2{font-size:17px;font-weight:700;margin:0}
+.sec-h .num{font-size:24px;font-weight:700}.sec-h .num small{font-size:15px;color:var(--sub);font-weight:600}
+.hint{color:var(--sub);font-size:13px;margin:0 0 12px}
+.small{color:var(--sub);font-size:12.5px}
+.big{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:12px 16px;border-radius:var(--r-ctl);border:none;font-size:16px;font-weight:700;background:var(--spruce);color:var(--spruce-ink);margin-bottom:8px}
+.big.sec{background:var(--tint);color:var(--spruce)}
+.big:disabled{opacity:.38}
+.big:active:not(:disabled){transform:translateY(1px)}
+.row{display:flex;gap:8px}.row .big{flex:1}
+.link{background:none;border:none;color:var(--spruce);font-size:14px;font-weight:600;padding:8px 0;text-decoration:underline;text-underline-offset:3px}
+.link.inline{padding:0;font-size:13px}
+.bar,.track{height:6px;background:var(--line2);border-radius:3px;overflow:hidden;margin:4px 0 12px}
+.bar i,.track i{display:block;height:100%;background:var(--spruce);border-radius:3px}
+.meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--sub);font-size:13px;margin-bottom:6px}
+.meta>span:last-child{font-family:var(--num);font-size:17px;font-weight:600;color:var(--ink);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line2);padding:6px 4px;text-align:center}
+sub,sup{font-size:.72em}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.badge.s0{background:var(--line2);color:var(--sub)}.badge.s1{background:var(--ng-soft);color:var(--ng)}
+.badge.s2{background:var(--amber-soft);color:var(--amber)}.badge.s3{background:var(--ok-soft);color:var(--ok)}
+.tag,.ftag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:700;vertical-align:1px}
+.tag{background:var(--ng-soft);color:var(--ng)}.tag.g{background:var(--tint);color:var(--spruce)}.ftag{background:var(--amber-soft);color:var(--amber)}
+
+/* ---- 学習（ホーム）：角度計 ---- */
+.hero{padding:6px 2px 4px;margin-bottom:14px;text-align:center}
+.hero-top{display:flex;justify-content:space-between;align-items:baseline;color:var(--sub);font-size:13px}
+.hero-top .date{font-size:15px}
+.days{font-size:15px;font-weight:600;text-align:left;margin-top:-2px}
+.days b{font-size:34px;font-weight:700;color:var(--spruce);margin:0 3px;line-height:1}
+.gonio{max-width:360px;margin:4px auto -6px}
+.gonio svg{display:block;width:100%;height:auto;overflow:visible}
+.g-arc{fill:none;stroke:var(--line);stroke-width:12;stroke-linecap:round}
+.g-fill{fill:none;stroke:var(--sub);stroke-width:12;stroke-linecap:round;opacity:.5}
+.g-fill.pass{stroke:var(--spruce);opacity:.55}
+.g-tick{stroke:var(--sub);stroke-width:1.2}.g-major{stroke:var(--ink);stroke-width:2.2}
+.g-lab{font-family:var(--num);font-size:14px;font-weight:600;fill:var(--sub)}
+.g-pass{stroke:var(--amber);stroke-width:4;stroke-linecap:round}
+.g-passlab{font-size:12px;font-weight:700;fill:var(--amber)}
+.g-base{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.g-arm{stroke:var(--spruce);stroke-width:6;stroke-linecap:round;transform-box:view-box;transform-origin:170px 168px;animation:sweep 1.1s cubic-bezier(.2,.8,.2,1) both}
+.g-pivot{fill:var(--surface);stroke:var(--spruce);stroke-width:4}.g-pin{fill:var(--spruce)}
+@keyframes sweep{from{transform:rotate(var(--sw,0deg))}}
+@media (prefers-reduced-motion:reduce){.g-arm{animation:none}}
+.readout{display:flex;flex-direction:column;align-items:center;line-height:1}
+.score-now{font-size:68px;font-weight:700;letter-spacing:-.5px}
+.score-of{font-size:13px;color:var(--sub);margin-top:4px}
+.status{font-size:14.5px;margin:10px 0 14px;color:var(--ink)}
+.status b{font-size:20px;color:var(--amber);margin:0 2px}
+.status.ok b{color:var(--spruce)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats>div{padding:10px 4px;text-align:center}
+.stats>div+div{border-left:1px solid var(--line)}
+.stats dt{font-size:11.5px;color:var(--sub)}
+.stats dd{margin:0}
+.stats dd.num{font-size:26px;font-weight:700;line-height:1.2}
+.stats dd.num small{font-size:14px;color:var(--sub);margin-left:1px}
+.stats dd.sm{font-size:11.5px;color:var(--sub)}
+
+/* ---- 練習メニュー ---- */
+.list{border-top:1px solid var(--line2);margin:0 -16px 12px}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 40px 11px 16px;border:none;border-bottom:1px solid var(--line2);background:none;color:var(--ink);text-align:left;font-size:15.5px;font-weight:700;position:relative}
+.li::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border-top:2px solid var(--sub);border-right:2px solid var(--sub);transform:translateY(-50%) rotate(45deg);opacity:.6}
+.li small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:1px}
+.li-n{font-size:20px;font-weight:700;color:var(--spruce);background:var(--tint);border-radius:8px;padding:0 9px;line-height:1.5}
+.li:disabled{opacity:.45}
+.li:active:not(:disabled){background:var(--line2)}
+.seg3{display:flex;gap:6px}
+.big.cnt{min-height:44px;padding:8px 4px;font-size:13.5px;gap:6px;margin:0}
+.big.cnt b,.chip b{font-family:var(--num);font-size:14px;padding:0 7px;border-radius:6px;background:var(--surface);color:var(--spruce)}
+
+/* ---- 分野ごとの成績 ---- */
+.fields .sec-h .hint{margin:0}
+.fbox{padding:12px 0 12px;border-top:1px solid var(--line2)}
+.frow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.fname{font-size:15.5px;font-weight:700;line-height:1.45}.fname small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.facc{white-space:nowrap;line-height:1}.facc .num{font-size:30px;font-weight:700}.facc small{font-size:14px;color:var(--sub)}
+.facc.good .num{color:var(--spruce)}.facc.low .num{color:var(--ng)}
+.fmeter{height:4px;background:var(--line2);border-radius:2px;margin:8px 0 10px;overflow:hidden}
+.fmeter i{display:block;height:100%;background:var(--amber)}
+.fbtn{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:8px 12px;border-radius:12px;border:none;background:var(--tint);color:var(--spruce);font-size:14px;font-weight:700}
+.fbtn b{font-family:var(--num);font-size:16px;margin-left:6px}
+.chips{margin-top:6px}
+.chip{flex:1;display:flex;justify-content:space-between;align-items:center;padding:5px 9px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--sub);font-size:12px}
+.chip b{background:var(--line2);font-size:13px}
+.chip:disabled,.big.cnt:disabled{opacity:.38}
+.howto ol{margin:0 0 4px;padding-left:1.4em;font-size:14px}
+.howto li{margin-bottom:6px}
+
+/* ---- 問題 ---- */
+.qtext{font-size:17px;line-height:1.75;margin:4px 0 16px;font-weight:500}
+.choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px 11px 12px;margin-bottom:9px;border-radius:var(--r-ctl);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-size:15.5px;line-height:1.55}
+/* 選択肢の番号はマークシートの楕円 */
+.choice .no{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:34px;border-radius:50%;border:1.6px solid var(--sub);font-family:var(--num);font-size:15px;font-weight:600;color:var(--sub);margin:0}
+.choice.sel{border-color:var(--ink)}
+.choice.sel .no{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.choice.ok{border-color:var(--ok);background:var(--ok-soft)}
+.choice.ok .no{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.choice.ng{border-color:var(--ng);background:var(--ng-soft)}
+.choice.ng .no{background:var(--ng);border-color:var(--ng);color:var(--surface)}
+.choice:disabled{color:var(--ink);cursor:default}
+.exp{border-radius:12px;padding:12px 14px 12px 16px;margin:6px 0 12px;font-size:15px;border-left:4px solid}
+.exp.ok{background:var(--ok-soft);border-color:var(--ok)}.exp.ng{background:var(--ng-soft);border-color:var(--ng)}
+.exp b.v{display:block;margin-bottom:4px;font-size:16px}
+.exp.ok b.v{color:var(--ok)}.exp.ng b.v{color:var(--ng)}
+.mrow{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+.mark{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.mark.on{border-color:var(--amber);background:var(--amber-soft);color:var(--amber)}
+.score{font-family:var(--num);font-size:56px;font-weight:700;text-align:center;margin:6px 0 0;line-height:1.1}
+.score small{font-size:20px;color:var(--sub);margin-left:4px}
+.okc{color:var(--spruce)}.ngc{color:var(--ng)}
+.f h3{font-size:15px;margin:0 0 8px;color:var(--spruce)}
+.f p{margin:0 0 8px;font-size:14.5px}
+
+/* ---- 範囲 ---- */
+.trow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;padding:12px 14px;border:none;background:var(--surface);color:var(--ink);border-radius:14px;margin-bottom:6px;font-size:15px;font-weight:700}
+.tname small{display:block;color:var(--sub);font-size:12px;font-weight:400;margin-top:2px}
+
+/* ---- 問題の中の表 ---- */
+.qt{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}
+.qt th,.qt td{border-bottom:1px solid var(--line2);padding:6px 4px;text-align:center}
+.qt th{color:var(--sub);font-weight:600}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tblwrap .qt{font-size:12.5px;min-width:100%}
+.tblwrap .qt td:first-child,.tblwrap .qt th:first-child{position:sticky;left:0;background:var(--surface);font-weight:700}
+.tblwrap .qt td{white-space:normal;min-width:4em}
+#memo .qt td:nth-child(2){min-width:6em}
+
+/* ---- 模擬試験 ---- */
+.mhead{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:8px 0 4px;background:var(--paper);font-weight:700}
+.mhead .small{font-weight:600}
+.mtime{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;color:var(--spruce);line-height:1}
+.mtime.warn{color:var(--ng)}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-bottom:12px}
+.pal button{padding:7px 0;border-radius:7px;border:1.4px solid var(--line);background:var(--surface);color:var(--sub);font-family:var(--num);font-size:15px;font-weight:600}
+.pal button.done{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.pal button.cur{outline:2.5px solid var(--amber);outline-offset:1px}
+.rev{background:var(--surface);border-radius:14px;padding:10px 14px;margin-bottom:6px}
+.rev summary{font-size:14px;font-weight:700}
+.rev.ok summary{color:var(--ok)}.rev.ng summary{color:var(--ng)}
+.rev .qtext{margin-top:8px;font-size:15px}
+.trend{position:relative;display:flex;align-items:flex-end;gap:4px;height:80px;margin:4px 0 10px;border-bottom:1.5px solid var(--ink)}
+.trend i{flex:1;border-radius:3px 3px 0 0;background:var(--ng);opacity:.75}.trend i.ok{background:var(--spruce);opacity:.9}
+.line60{position:absolute;left:0;right:0;border-top:2px dashed var(--amber)}
+.minibar{display:inline-block;width:70px;height:6px;background:var(--line2);border-radius:3px;overflow:hidden;vertical-align:middle}
+.minibar i{display:block;height:100%;background:var(--spruce)}
+
+/* ---- 暗記表 ---- */
+.subtabs{display:flex;gap:6px;margin-bottom:12px}
+.subtabs button{flex:1;padding:8px 0;border-radius:10px;border:1.4px solid var(--line);background:none;color:var(--ink);font-size:13.5px;font-weight:700}
+.subtabs button.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.subtabs.wrap2{flex-wrap:wrap}.subtabs.wrap2 button{flex:1 0 22%}
+
+.printlink{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:12px;border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+.printlink svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--spruce);stroke-width:1.9;stroke-linejoin:round}
+.printlink small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+
+/* ---- 設定 ---- */
+input[type=date],textarea{width:100%;padding:10px 12px;border-radius:12px;border:1.4px solid var(--line);background:var(--paper);color:var(--ink);font-size:16px;font-family:inherit}
+textarea{margin:8px 0;font-size:12px;word-break:break-all}
+
+/* ---- 図 ---- */
+.fig{background:#fff;border-radius:14px;padding:6px;margin:0 0 12px;border:1px solid var(--line)}
+.fig svg{display:block;width:100%;height:auto}
+.fig .bg{fill:#fff}.fig .ft{fill:#222;font-size:20px;font-family:inherit}.fig .fs{fill:#666}.fig .fb{fill:#1f5fa8;font-weight:700}
+.fig .eg1{fill:none;stroke:#f4c7c7;stroke-width:.5}.fig .eg2{fill:none;stroke:#e08a8a;stroke-width:1}
+.fig .tr{fill:none;stroke:#111;stroke-width:1.6;stroke-linejoin:round}
+.fig .fl,.fig .fax{stroke:#333;stroke-width:2;fill:none}.fig .fg{stroke:#bbb;stroke-width:1;stroke-dasharray:4 4;fill:none}
+.fig .fc{fill:none;stroke:#111;stroke-width:3;stroke-linejoin:round}.fig .fcd{fill:none;stroke:#888;stroke-width:2.5;stroke-dasharray:9 6}
+.fig .fa{fill:#333}.fig .fa2{fill:#1f5fa8}.fig .fa3{fill:#c0392b}.fig .fb2{stroke:#1f5fa8;stroke-width:2;fill:none}.fig .far{stroke:#c0392b;stroke-width:4}
+.fig .fd{fill:#1f5fa8}.fig .fd2{fill:#999}.fig .fbar{fill:#c9a66b;stroke:#7a5b2b;stroke-width:2}.fig .ffu{fill:#555}.fig .fwt{fill:#777}
+.fig .fwm{fill:#eef2f6;stroke:#555;stroke-width:2}.fig .fgm{fill:#c7ccd4;stroke:#555;stroke-width:1.5}.fig .fcc{fill:#fff;stroke:#555}
+.fig .fles{fill:#e74c3c;opacity:.55}.fig .fles2{fill:#e74c3c;opacity:.6}
+.fig .feye{fill:#fff;stroke:#555;stroke-width:2}.fig .fnv{fill:none;stroke:#2c6db5;stroke-width:3}.fig .fnv2{fill:none;stroke:#e67e22;stroke-width:3}
+.fig .fcut{fill:#c0392b}.fig .fbr{fill:#f5e3dc;stroke:#8a5a4a;stroke-width:3}.fig .fsul{fill:none;stroke:#8a5a4a;stroke-width:3}
