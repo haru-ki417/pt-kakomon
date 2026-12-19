@@ -1,44 +1,217 @@
-/* 過去問アプリだけで使う部品。色・書体・基本の部品は base.css（理学療法士国試アプリと共通） */
-.hero-k{margin:2px 0 14px}
-.k-lead{font-size:14.5px;margin:0 0 10px}
+/* 理学療法士国家試験 過去問アプリ
+   テーマは「試験会場の机」。base.css（理学療法士国試アプリと共通の部品）の上に重ねて使う。
+   ・机（desk）の上に、白い問題冊子（sheet）と解答用紙を置く
+   ・問題文は問題冊子と同じ明朝体。数字は細身の Barlow Condensed
+   ・解答用紙の刷り色は緑（sheetg）。選んだ答えは鉛筆（graphite）で塗る
+   ・答え合わせは赤ペン（pen）：正解は ○、まちがいは レ
+   ・あとで見る問題には黄色い付箋（fusen） */
+:root{
+  --desk:#eef1ee;--sheet:#fff;--ink:#1b1f1d;--sub:#646e6a;--line:#d7ddd9;--line2:#e7ebe8;
+  --sheetg:#2f7a66;--sheetg-soft:#e2eee9;--graphite:#3a3d42;--pen:#cf1f3a;--pen-soft:#fbe7ea;--fusen:#f3d257;--fusen-ink:#5c4a08;
+  --spruce:var(--sheetg);--tint:var(--sheetg-soft);--paper:var(--desk);--surface:var(--sheet);
+  --ok:var(--sheetg);--ok-soft:var(--sheetg-soft);--ng:var(--pen);--ng-soft:var(--pen-soft);--amber:#b7860b;--amber-soft:#fbf1cf;
+  --mincho:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","Source Han Serif JP",serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --desk:#0f1312;--sheet:#181d1b;--ink:#e6ece9;--sub:#97a39f;--line:#2c3532;--line2:#232b28;
+  --sheetg:#6cc3a9;--sheetg-soft:#1b302a;--graphite:#d5d9de;--pen:#ff5c70;--pen-soft:#3a1d23;--fusen:#e0bf45;--fusen-ink:#2b2204;
+  --spruce-ink:#07221b;--amber:#e3b54a;--amber-soft:#352c14;}}
+body{background:var(--desk)}
 h3{font-size:15.5px;margin:0 0 6px}
+.card{border:1px solid var(--line);border-radius:14px}
 .card p{margin:0 0 8px;font-size:14.5px}
 .note{background:var(--amber-soft);border-radius:10px;padding:8px 12px;font-size:13.5px;margin:0 0 12px}
 .center{text-align:center}
 .src{margin-top:14px;word-break:break-all}
-.src a,.card a{color:var(--spruce)}
+.src a,.card a{color:var(--sheetg)}
+.big{border-radius:12px}
+.big.sec{background:var(--sheetg-soft);color:var(--sheetg)}
+.mincho{font-family:var(--mincho);font-weight:600}
 
-/* 回の一覧 */
-.rprog{display:flex;flex-direction:column;align-items:flex-end;gap:3px;min-width:84px}
-.rprog .num{font-size:18px}.rprog small{font-size:12px;color:var(--sub)}
-.rprog i{display:block;height:4px;border-radius:2px;background:var(--spruce);align-self:stretch;max-width:100%}
-.trow .rprog{background:linear-gradient(var(--line2),var(--line2)) bottom/100% 4px no-repeat}
+/* 上の帯：問題冊子の綴じ */
+.appbar{gap:10px;padding:6px 0 14px}
+.brand{width:30px;height:30px;border-radius:7px;background:var(--sheetg)}
+.brand svg{stroke-width:2}
+h1{font-family:var(--mincho);font-size:16px;font-weight:600;letter-spacing:.06em}
+.tab.on{color:var(--sheetg)}
 
-/* 回の画面：問題番号のます目 */
-.qgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px}
-.qg{padding:5px 0;border-radius:6px;border:1px solid var(--line);background:none;color:var(--sub);font-family:var(--num);font-size:13px;font-weight:600}
-.qg.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
-.qg.ng{background:var(--ng-soft);border-color:var(--ng);color:var(--ng)}
-.qg.ex{border-style:dashed;opacity:.6}
+/* 戻るボタン */
+.back{display:inline-flex;align-items:center;gap:2px;border:none;background:none;color:var(--sheetg);font-size:14px;font-weight:700;padding:6px 8px 6px 0;margin:0 0 4px}
+.back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- ホーム ---------- */
+.desk-h{margin:0 0 12px}
+.desk-h h2{font-family:var(--mincho);font-size:23px;font-weight:600;letter-spacing:.04em;margin:0;line-height:1.35}
+.desk-h p{margin:4px 0 0;font-size:13.5px;color:var(--sub)}
+
+/* 全21回の背表紙（本棚）。収録した回は解いた割合だけ緑で満たす */
+.shelf{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px;margin:0 0 12px}
+.shelf-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 10px}
+.shelf-h b{font-size:14px}
+.shelf-h span{font-size:12px;color:var(--sub)}
+.spines{display:grid;grid-template-columns:repeat(21,1fr);gap:3px;align-items:end;border-bottom:3px solid var(--ink);padding:0 1px}
+.spine{position:relative;height:92px;border:1.5px solid var(--sheetg);border-bottom:none;border-radius:3px 3px 0 0;background:var(--sheet);padding:0;overflow:hidden;color:var(--sheetg)}
+.spine i{position:absolute;left:0;right:0;bottom:0;background:var(--sheetg);opacity:.85}
+.spine::before{content:"";position:absolute;left:2px;right:2px;top:7px;height:2px;background:currentColor;opacity:.55}
+.spine.soon{border:1.5px dashed var(--line);color:var(--line);height:84px;cursor:default}
+.spine.new{height:100px}
+.spine:not(.soon):active{transform:translateY(-3px)}
+.spine-n{display:grid;grid-template-columns:repeat(21,1fr);gap:3px;padding:3px 1px 0}
+.spine-n span{font-family:var(--num);font-size:10.5px;font-weight:600;text-align:center;color:var(--sub);letter-spacing:-.2px}
+.spine-n span.soon{opacity:.45}
+.shelf-y{display:flex;justify-content:space-between;font-family:var(--num);font-size:11px;color:var(--sub);margin:2px 2px 0}
+.shelf .legend{display:flex;gap:14px;font-size:11.5px;color:var(--sub);margin:8px 2px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1.5px solid var(--sheetg)}
+.legend i.f{background:var(--sheetg)}.legend i.s{border:1.5px dashed var(--sub)}
+
+.stats{background:var(--sheet);border:1px solid var(--line);border-radius:14px;margin:0 0 12px}
+.stats dd.num{font-size:28px}
+
+/* ---------- 回の一覧：表紙の並び ---------- */
+.cover-row{display:flex;align-items:stretch;gap:12px;width:100%;text-align:left;padding:10px 12px 10px 10px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:12px;margin-bottom:8px;font-size:14px}
+.cover-row.soon{background:none;border-style:dashed;color:var(--sub)}
+.booklet{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1.5px solid var(--sheetg);border-top-width:7px;border-radius:3px;padding:2px 0 4px;color:var(--sheetg);line-height:1}
+.booklet small{font-size:10px;font-weight:700;color:var(--sub)}
+.booklet b{font-family:var(--num);font-size:28px;font-weight:700}
+.soon .booklet{border:1.5px dashed var(--line);border-top-width:1.5px;color:var(--sub)}
+.cover-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.cover-t{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.cover-t b{font-family:var(--mincho);font-weight:600;font-size:15.5px}
+.cover-t span{font-size:12px;color:var(--sub);white-space:nowrap}
+.sessbar{display:grid;grid-template-columns:2.6em 1fr 3.4em;align-items:center;gap:6px;font-size:11.5px;color:var(--sub)}
+.sessbar .num{font-size:14px;color:var(--ink);text-align:right}
+.sessbar u{display:block;height:5px;border-radius:3px;background:var(--line2);overflow:hidden;text-decoration:none}
+.sessbar u i{display:block;height:100%;background:var(--sheetg)}
+.cover-row.soon .cover-body{font-size:12.5px}
+
+/* ---------- 回の画面：表紙 ---------- */
+.cover{position:relative;background:var(--sheet);border:1px solid var(--line);border-top:8px solid var(--sheetg);border-radius:6px 6px 14px 14px;padding:16px 16px 14px;margin:0 0 12px}
+.cover-sub{font-family:var(--mincho);font-size:14px;letter-spacing:.12em;margin:0}
+.cover-no{display:flex;align-items:baseline;gap:6px;margin:2px 0 2px;font-family:var(--mincho);font-weight:600;font-size:20px}
+.cover-no b{font-family:var(--num);font-size:58px;line-height:1;font-weight:700;color:var(--sheetg)}
+.cover-date{font-size:13px;color:var(--sub);margin:0 0 12px}
+.passbox{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--pen);border-radius:8px;overflow:hidden}
+.passbox>div{padding:7px 10px 8px}
+.passbox>div+div{border-left:1.5px solid var(--pen)}
+.passbox dt{font-size:11.5px;color:var(--pen);font-weight:700}
+.passbox dd{margin:0;line-height:1.15}
+.passbox dd .num{font-size:26px;font-weight:700}
+.passbox dd small{font-size:12px;color:var(--sub)}
+.passcap{font-size:12px;color:var(--sub);margin:6px 0 0}
+
+/* 解答用紙 */
+.answersheet{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin:0 0 12px}
+.as-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--sheetg);padding-bottom:6px;margin-bottom:10px}
+.as-h h2{font-family:var(--mincho);font-weight:600;font-size:19px;margin:0;letter-spacing:.08em}
+.as-h h2 small{font-family:inherit;font-size:13px;color:var(--sheetg);margin-left:6px;letter-spacing:.1em}
+.as-h .num{font-size:22px;font-weight:700}.as-h .num small{font-size:13px;color:var(--sub)}
+.lastexam{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin:0 0 10px}
+.lastexam b{font-family:var(--num);font-size:18px;color:var(--ink)}
+.band{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 5px;font-size:12px;color:var(--sheetg);font-weight:700}
+.band span{font-weight:400;color:var(--sub)}
+.qgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.qg{position:relative;padding:6px 0 5px;border-radius:5px;border:1px solid color-mix(in srgb,var(--sheetg) 35%,transparent);background:none;color:var(--sheetg);font-family:var(--num);font-size:13.5px;font-weight:600;line-height:1.2}
+.qg.ok,.qg.ng{color:var(--ink);border-color:var(--line)}
+/* 赤ペンの ○ と レ */
+.qg.ok::after{content:"";position:absolute;inset:0 1px;border:2px solid var(--pen);border-radius:55% 45% 52% 48%/48% 56% 44% 52%;transform:rotate(-14deg);pointer-events:none}
+.qg.ng::after{content:"";position:absolute;left:24%;top:10%;width:58%;height:66%;border-left:2px solid var(--pen);border-bottom:2px solid var(--pen);transform:skewX(-12deg) rotate(-42deg);transform-origin:30% 70%;border-radius:0 0 0 3px;pointer-events:none}
+.qg.ex{color:var(--sub);border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--line2) 4px 5px)}
+.sheet-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--sub);margin:10px 0 0}
+.sheet-key em{font-style:normal;color:var(--pen);font-weight:700}
+.as-actions{margin-top:12px}
 .hist{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14px}
 .hist .num{font-size:20px;font-weight:700}.hist .num small{font-size:13px;color:var(--sub)}
 
-/* 問題 */
-.qtop{display:flex;justify-content:space-between;align-items:center}
-.case{background:var(--surface);border-radius:12px;padding:10px 14px;margin:6px 0 10px;font-size:15px;line-height:1.75;border-left:4px solid var(--line)}
-.case-h{font-size:12.5px;color:var(--sub);margin:0 0 4px}
+/* ---------- 問題：問題冊子の1ページ ---------- */
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qtop .bar{flex:1;margin:0}
+.page{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:4px 14px 14px 4px;padding:14px 16px 6px;margin:10px 0 14px;box-shadow:-4px 0 0 0 var(--line2)}
+.qhead{display:flex;align-items:flex-start;gap:12px;margin:0 0 8px;padding-right:56px}
+.qno{font-family:var(--num);font-size:40px;font-weight:700;line-height:.9;min-width:1.2em}
+.qmeta{font-size:12.5px;color:var(--sub);line-height:1.5}
+.qmeta b{display:block;color:var(--ink);font-size:13px}
+.tag{margin:0 6px 0 0}
+.tag.g{background:var(--sheetg-soft);color:var(--sheetg)}
+/* 付箋 */
+.mark{position:absolute;top:-1px;right:14px;width:44px;padding:10px 0 7px;border:none;border-radius:0 0 3px 3px;background:var(--line2);color:var(--sub);font-size:11.5px;font-weight:700;line-height:1.2}
+.mark.on{background:var(--fusen);color:var(--fusen-ink);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.case{background:none;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:0 0 12px;font-family:var(--mincho);font-size:15.5px;line-height:1.85;border-left:3px solid var(--sheetg)}
+.case-h{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:12px;color:var(--sheetg);font-weight:700;margin:0 0 4px}
 .case p{margin:0}
+.qtext{font-family:var(--mincho);font-size:17.5px;line-height:1.85;font-weight:600;margin:2px 0 14px}
 .figs{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
-.figbtn{display:block;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:zoom-in}
+.figbtn{position:relative;display:block;padding:6px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}
 .figbtn img{display:block;max-width:100%;height:auto;margin:0 auto}
+.figbtn::after{content:"拡大";position:absolute;right:6px;bottom:6px;font-size:11px;font-weight:700;color:#fff;background:rgba(27,31,29,.62);border-radius:5px;padding:1px 7px}
+.figbtn.b::before{content:"別冊";position:absolute;left:6px;top:6px;font-size:11px;font-weight:700;color:var(--sheetg);background:#fff;border:1px solid var(--sheetg);border-radius:4px;padding:0 6px}
+
+/* 選択肢：番号は解答用紙の楕円。選ぶと鉛筆で塗る */
+.choice{position:relative;gap:14px;padding:11px 14px 11px 14px;border:1px solid var(--line);border-radius:10px;font-family:var(--mincho);font-size:16px;font-weight:600;line-height:1.6;background:var(--sheet)}
+.choice .no{position:relative;width:22px;height:32px;border:1.5px solid var(--sheetg);color:var(--sheetg);font-size:14.5px;border-radius:50%}
+.choice.sel{border-color:var(--graphite)}
+.choice.sel .no{background:var(--graphite);border-color:var(--graphite);color:var(--sheet)}
+.choice.ok{border-color:var(--line);background:var(--sheet)}
+.choice.ok .no,.choice.ng .no{background:none;border-color:var(--sheetg);color:var(--sheetg)}
+.choice.ok.picked .no,.choice.ng .no{background:var(--graphite);border-color:var(--graphite);color:var(--sheet)}
+.choice.ng{border-color:var(--line);background:var(--sheet);opacity:.92}
+.pen{position:absolute;pointer-events:none;overflow:visible;fill:none;stroke:var(--pen);stroke-linecap:round;stroke-linejoin:round}
+.pen path{stroke-dasharray:1;stroke-dashoffset:1;animation:pen .42s cubic-bezier(.4,.1,.3,1) forwards}
+.choice .pen{left:-11px;top:-6px;width:44px;height:44px;stroke-width:2.6}
+.choice .pen.v{left:-6px;top:-10px}
+@keyframes pen{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.pen path{animation:none;stroke-dashoffset:0}}
+
+/* 答え合わせ */
+.exp{position:relative;border:1px solid var(--line);border-left:none;border-radius:12px;background:var(--sheet);padding:12px 14px 12px 64px;margin:6px 0 12px;font-size:15px}
+.exp.ok,.exp.ng{background:var(--sheet);border-color:var(--line)}
+.exp .pen{left:10px;top:10px;width:46px;height:46px;stroke-width:3.2}
+.exp b.v{font-family:var(--mincho);font-size:20px;font-weight:700;color:var(--pen);margin:0 0 2px}
+.exp.ok b.v,.exp.ng b.v{color:var(--pen)}
+.exp.ex{padding-left:14px}
+.exp.ex b.v{color:var(--sub)}
 .exp .ans{font-weight:700;margin:0 0 6px}
-.kaisetsu{font-size:14.5px;line-height:1.8}
+.kaisetsu{font-size:14.5px;line-height:1.8;border-top:1px dashed var(--line);padding-top:8px;margin-top:6px}
 .kaisetsu p{margin:0 0 6px}
 .kaisetsu ul{margin:4px 0 6px;padding-left:1.2em}
-.revc{margin:0 0 8px;padding-left:1.4em;font-size:14px}
-.revc li.okc{font-weight:700}
-.rev summary .small{display:block;font-weight:400}
 .done .score{margin-top:0}
+
+/* ---------- 本番形式 ---------- */
+.mhead{margin:0 -16px;padding:8px 16px 8px;background:color-mix(in srgb,var(--desk) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);align-items:center}
+.mhead .mt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;margin-right:14px}
+.mhead .mt b{font-family:var(--mincho);font-weight:600;font-size:14.5px}
+.mhead .bar{height:4px;margin:0}
+.clock{display:flex;align-items:center;gap:6px}
+.clock svg{width:20px;height:20px;fill:none;stroke:var(--sub);stroke-width:2;stroke-linecap:round}
+.mtime{color:var(--ink);font-size:30px}
+.mtime.warn{color:var(--pen)}
+.pal{grid-template-columns:repeat(10,1fr);gap:4px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0 0}
+.pal button{padding:5px 0;border-radius:5px;border:1px solid color-mix(in srgb,var(--sheetg) 35%,transparent);background:none;color:var(--sheetg);font-size:13.5px}
+.pal button.done{background:var(--graphite);border-color:var(--graphite);color:var(--sheet)}
+.pal button.cur{outline:2.5px solid var(--sheetg);outline-offset:1px}
+.examnav{margin-top:4px}
+.finish{background:var(--ink);color:var(--sheet)}
+
+/* 結果 */
+.result{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.result h2{font-family:var(--mincho);font-weight:600;font-size:18px;margin:0 0 6px}
+.result .score{text-align:left;font-size:60px;margin:0}
+.gauge{margin:10px 0 4px}
+.gauge-h{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin-bottom:4px}
+.gauge-h b{font-family:var(--num);font-size:16px;color:var(--ink)}
+.gauge-t{position:relative;height:12px;border-radius:3px;background:var(--line2)}
+.gauge-t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--graphite)}
+.gauge-t s{position:absolute;top:-5px;bottom:-5px;width:2.5px;background:var(--pen);border-radius:2px;text-decoration:none}
+.gauge-c{position:relative;height:16px;font-size:11px;color:var(--pen);font-weight:700}
+.gauge-c span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.verdict{display:flex;align-items:center;gap:10px;margin:8px 0 12px;font-size:14px}
+.verdict svg{position:static;width:40px;height:40px;stroke-width:3;flex:none}
+.rev{background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:6px}
+.rev summary{font-size:14px;font-weight:700;color:var(--ink)}
+.rev.ng summary .rv{color:var(--pen)}.rev.ok summary .rv{color:var(--sheetg)}
+.rev .qtext{margin-top:8px;font-size:15.5px}
+.revc{margin:0 0 8px;padding-left:1.4em;font-family:var(--mincho);font-size:14.5px}
+.revc li.okc{font-weight:700;color:var(--pen)}.revc li.ngc{color:var(--sub);text-decoration:line-through}
+.rev summary .small{display:block;font-weight:400}
 
 /* 図の拡大 */
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center}
@@ -46,4 +219,12 @@ h3{font-size:15.5px;margin:0 0 6px}
 .zbox{max-width:100vw;max-height:100vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px}
 .zbox img{display:block;width:min(1100px,200vw);max-width:none;height:auto;background:#fff;border-radius:6px}
 .zclose{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:22px;border:none;background:rgba(255,255,255,.9);font-size:26px;line-height:1;color:#000}
-@media (prefers-color-scheme:dark){.figbtn{border-color:#2a3a36}}
+
+/* 確認の小窓 */
+.ask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.ask-box{width:100%;max-width:520px;background:var(--sheet);border-radius:18px;padding:18px 16px 8px}
+.ask-box p{margin:0 0 14px;font-size:15.5px}
+
+/* 情報 */
+#about h2{font-family:var(--mincho);font-weight:600}
+.gauge-c span::after{content:attr(data-l);white-space:nowrap}

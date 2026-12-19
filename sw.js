@@ -1,7 +1,7 @@
 // オフラインで使うためのサービスワーカー
 // 問題データと画面はまとめて保存。図は一度表示したものから保存していく
 // データを更新したら CACHE の番号を上げる
-const CACHE = "ptkakomon-v1";
+const CACHE = "ptkakomon-v2";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./css/base.css", "./css/app.css",
   "./fonts/barlow-condensed-600.woff2", "./fonts/barlow-condensed-700.woff2",

@@ -42,7 +42,7 @@
 | `js/kako.js` | 問題データの入れ物 |
 | `data/r**.js` | 各回の問題（午前100問・午後100問）。`a` は正答の組み合わせのリスト（複数あれば別解）、`ex` は採点除外 |
 | `img/**/` | 問題の図（`am001.webp` など）、症例文の図（`amcase004.webp`）、別冊（`amb01.webp`） |
-| `css/base.css`・`css/app.css` | 見た目（色と書体は pt-app と共通） |
+| `css/base.css`・`css/app.css` | 見た目（base.css は pt-app と共通の部品。app.css は「試験会場の机」：明朝体の問題冊子、緑の解答用紙、赤ペンの○とレ、付箋） |
 | `tools/` | 厚生労働省のPDFからデータを作るスクリプト（`manifest.txt` にPDFの場所） |
 | `tests/check.mjs` | 問題データの検査（200問そろっているか、選択肢5つ、正答の数、図の有無など） |
 | `tests/smoke.py` | スマホ幅のブラウザーで動かす検査 |
