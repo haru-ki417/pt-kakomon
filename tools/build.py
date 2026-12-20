@@ -13,10 +13,11 @@ def build(r):
         if len(qs)!=100: issues.append(f"{ses}: 問題数 {len(qs)}")
         regs=figures.question_regions(d,qs)
         bes={}
-        bp=f"{RAW}/{r}_{ses}b.pdf"
+        # 第47回は厚生労働省のファイル名の午前・午後の別冊が入れ替わっている（中身の表紙で確認）
+        bp=f"{RAW}/{r}_{({'am':'pm','pm':'am'}[ses] if r==47 else ses)}b.pdf"
         bdoc=fitz.open(bp) if os.path.exists(bp) else None
         if bdoc: bes=figures.bessatsu(bdoc)
-        casefig={}
+        casefig={};done_b=set()
         for q in qs:
             n=q["n"];base=f"img/{r}/{ses}{n:03d}"
             figs=[]
@@ -33,7 +34,7 @@ def build(r):
                     if no in bes:
                         for k,(pg,rect) in enumerate(bes[no]):
                             path=f"img/{r}/{ses}b{no:02d}" + (f"_{k+1}" if len(bes[no])>1 else "")+".webp"
-                            if not os.path.exists(f"{OUT}/{path}"): figures.render(bdoc[pg],rect,f"{OUT}/{path}",zoom=2.0)
+                            if path not in done_b: figures.render(bdoc[pg],rect,f"{OUT}/{path}",zoom=2.0,rotate=figures.page_rot(bdoc[pg]));done_b.add(path)
                             if path not in bfig: bfig.append(path)
                     else: issues.append(f"{ses}{n}: 別冊No.{no} が見つからない")
             a=ans[ses].get(n)

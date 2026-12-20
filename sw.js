@@ -1,13 +1,12 @@
 // オフラインで使うためのサービスワーカー
 // 問題データと画面はまとめて保存。図は一度表示したものから保存していく
 // データを更新したら CACHE の番号を上げる
-const CACHE = "ptkakomon-v2";
+const CACHE = "ptkakomon-v3";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./css/base.css", "./css/app.css",
   "./fonts/barlow-condensed-600.woff2", "./fonts/barlow-condensed-700.woff2",
   "./js/kako.js", "./js/jpwrap.js", "./js/app.js",
-  "./data/r61.js", "./data/r60.js", "./data/r59.js", "./data/r58.js", "./data/r50.js", "./data/r49.js",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"
+  "./data/r61.js", "./data/r60.js", "./data/r59.js", "./data/r58.js", "./data/r57.js", "./data/r56.js", "./data/r55.js", "./data/r54.js", "./data/r53.js", "./data/r52.js", "./data/r51.js", "./data/r50.js", "./data/r49.js", "./data/r48.js", "./data/r47.js", "./data/r46.js", "./data/r45.js", "./data/r44.js", "./data/r43.js", "./data/r42.js", "./data/r41.js", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"
 ];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
