@@ -158,6 +158,23 @@ def first_question_page(doc):
 def ink_bounds(a):
     ys,xs=np.nonzero(a)
     return (xs.min(),ys.min(),xs.max(),ys.max()) if len(xs) else None
+def content_bottom(im):
+    """本文の下端。ページ下の25%にある、左側にインクのない行（ノンブル「— 1 —」や右下のコード）は本文ではない。
+    スキャンのごみ（小さな点）は数えない"""
+    a=(np.asarray(im)<160).copy();H,W=a.shape
+    a[:,a.sum(axis=0)>H*0.3]=False
+    rows=a[:,int(W*0.04):int(W*0.96)].sum(axis=1)
+    on=rows>=5
+    y=H-1;bottom=H-1
+    while y>H*0.72:
+        if on[y]:
+            y1=y
+            while y>0 and (on[y] or on[y-1] or on[max(0,y-2)] or on[max(0,y-3)]): y-=1
+            band=a[y:y1+1]
+            if band[:,int(W*0.04):int(W*0.35)].sum()<25: bottom=y-8;continue   # 足もとの行：もっと上を見る
+            return min(H-1,y1+12)
+        y-=1
+    return bottom
 def crop_region(im,y0,y1,path):
     W,H=im.size
     a=np.asarray(im)<170
@@ -202,12 +219,12 @@ def build_round(r,old=False):
             H=pim(s["p"]).size[1]
             if nx and nx["p"]==s["p"]: parts.append((s["p"],s["y"]-30,nx["y"]-30))
             else:
-                parts.append((s["p"],s["y"]-30,int(H*0.905)))
+                parts.append((s["p"],s["y"]-30,content_bottom(pim(s["p"]))))
                 end_p=nx["p"] if nx else len(doc)
                 for pn in range(s["p"]+1,end_p+ (1 if nx else 0)):
                     if pn>=len(doc): break
                     Hn=pim(pn).size[1]
-                    y1=(nx["y"]-30) if (nx and pn==nx["p"]) else int(Hn*0.905)
+                    y1=(nx["y"]-30) if (nx and pn==nx["p"]) else content_bottom(pim(pn))
                     if y1>int(Hn*0.05)+40: parts.append((pn,int(Hn*0.05),y1))
                     if not nx: break
             segs.append((s,parts))
