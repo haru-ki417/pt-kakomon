@@ -214,11 +214,16 @@ h1{font-family:var(--mincho);font-size:16px;font-weight:600;letter-spacing:.06em
 .rev summary .small{display:block;font-weight:400}
 
 /* 図の拡大 */
-.zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(10,12,11,.92);display:flex;flex-direction:column}
 .zoom.hide{display:none}
-.zbox{max-width:100vw;max-height:100vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px}
-.zbox img{display:block;width:min(1100px,200vw);max-width:none;height:auto;background:#fff;border-radius:6px}
-.zclose{position:fixed;top:calc(10px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:22px;border:none;background:rgba(255,255,255,.9);font-size:26px;line-height:1;color:#000}
+body.zooming{overflow:hidden}
+.zbox{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding:calc(14px + env(safe-area-inset-top)) 12px 14px;overscroll-behavior:contain}
+.zbox img{display:block;width:calc(100% * var(--zs,1));max-width:none;height:auto;background:#fff;border-radius:6px;margin:0 auto 12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.zbar{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#181d1b;border-top:1px solid #2c3532}
+.zbtn{width:46px;height:44px;border-radius:10px;border:1px solid #3a4440;background:#232b28;color:#e6ece9;font-size:22px;font-weight:700}
+.zbtn.zfit{width:auto;padding:0 12px;font-size:14px}
+.zpct{min-width:3.4em;text-align:center;color:#e6ece9;font-size:17px}
+.zclose{margin-left:auto;height:44px;padding:0 18px;border-radius:10px;border:none;background:#fff;color:#000;font-size:15px;font-weight:700}
 
 /* 確認の小窓 */
 .ask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -244,5 +249,4 @@ h1{font-family:var(--mincho);font-size:16px;font-weight:600;letter-spacing:.06em
 .bookbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;margin:0 0 12px;border:1.5px solid var(--sheetg);border-radius:10px;background:var(--sheetg-soft);color:var(--sheetg);font-weight:700;font-size:15px}
 .bookbtn svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .bookbtn small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
-.zbox.many{display:flex;flex-direction:column;gap:14px;align-items:center}
-.zbox.many img{width:min(1000px,100%)}
+
