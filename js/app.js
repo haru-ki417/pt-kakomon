@@ -371,14 +371,60 @@ function ask(msg, yes = "はい", no = "やめる") {
 }
 
 // ---------- 図の拡大 ----------
+// 拡大表示：下のボタン（−・＋・元の大きさ・閉じる）と、2本指の拡大・縮小、ダブルタップで操作する。
+// ページ全体は拡大させない（拡大したまま戻せなくなるため）。戻るジェスチャー・Escキーでも閉じる
+let ZS = 1;
+function zset(s, cx, cy) {
+  const box = $("zoom").querySelector(".zbox");
+  const old = ZS; ZS = Math.min(4, Math.max(1, s));
+  const rx = (box.scrollLeft + (cx ?? box.clientWidth / 2)) / box.scrollWidth;
+  const ry = (box.scrollTop + (cy ?? box.clientHeight / 2)) / box.scrollHeight;
+  box.style.setProperty("--zs", ZS);
+  if (old !== ZS) { box.scrollLeft = rx * box.scrollWidth - (cx ?? box.clientWidth / 2); box.scrollTop = ry * box.scrollHeight - (cy ?? box.clientHeight / 2); }
+  $("zoom").querySelector(".zpct").textContent = Math.round(ZS * 100) + "%";
+}
 function zoom(src) {
   const z = $("zoom"), box = z.querySelector(".zbox");
   const list = Array.isArray(src) ? src : [src];
   box.innerHTML = list.map(s => `<img src="${s}" alt="">`).join("");
-  box.classList.toggle("many", list.length > 1); box.scrollTop = 0;
-  z.classList.remove("hide");
+  box.classList.toggle("many", list.length > 1);
+  z.classList.remove("hide"); document.body.classList.add("zooming");
+  box.scrollTop = 0; box.scrollLeft = 0; zset(1);
+  try { history.pushState({ zoom: 1 }, ""); } catch (e) { }
 }
-$("zoom").onclick = e => { if (e.target.closest(".zclose") || e.target === $("zoom")) $("zoom").classList.add("hide"); };
+function zhide() { $("zoom").classList.add("hide"); document.body.classList.remove("zooming"); }
+function zclose() { if (history.state && history.state.zoom) history.back(); else zhide(); }
+window.addEventListener("popstate", () => { if (!$("zoom").classList.contains("hide")) zhide(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("zoom").classList.contains("hide")) zclose(); });
+$("zoom").addEventListener("click", e => {
+  const b = e.target.closest("[data-z]");
+  if (!b) { if (e.target === $("zoom").querySelector(".zbox")) zclose(); return; }   // 画像のまわりを押しても閉じる
+  const k = b.dataset.z;
+  if (k === "close") zclose(); else if (k === "in") zset(ZS * 1.5); else if (k === "out") zset(ZS / 1.5); else zset(1);
+});
+(() => {
+  const box = $("zoom").querySelector(".zbox");
+  let d0 = 0, s0 = 1, lastTap = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  box.addEventListener("touchstart", e => {
+    if (e.touches.length === 2) { d0 = dist(e.touches); s0 = ZS; }
+    else if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300) { const r = box.getBoundingClientRect(); zset(ZS > 1.2 ? 1 : 2.5, e.touches[0].clientX - r.left, e.touches[0].clientY - r.top); e.preventDefault(); }
+      lastTap = now;
+    }
+  }, { passive: false });
+  box.addEventListener("touchmove", e => {
+    if (e.touches.length === 2 && d0) {
+      e.preventDefault();
+      const r = box.getBoundingClientRect();
+      zset(s0 * dist(e.touches) / d0, (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top);
+    }
+  }, { passive: false });
+  box.addEventListener("touchend", e => { if (e.touches.length < 2) d0 = 0; });
+  // iPhone の Safari はページ全体の拡大の合図（gesture）を出すので止める
+  ["gesturestart", "gesturechange"].forEach(t => box.addEventListener(t, e => e.preventDefault(), { passive: false }));
+})();
 
 // ---------- 情報 ----------
 function about() {

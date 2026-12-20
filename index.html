@@ -35,7 +35,16 @@
     <div id="about" class="hide"></div>
   </main>
 </div>
-<div id="zoom" class="zoom hide" role="dialog" aria-label="図を拡大"><button class="zclose" aria-label="閉じる">×</button><div class="zbox"><img alt=""></div></div>
+<div id="zoom" class="zoom hide" role="dialog" aria-label="拡大して見る">
+  <div class="zbox"></div>
+  <div class="zbar">
+    <button class="zbtn" data-z="out" aria-label="小さくする">−</button>
+    <span class="zpct num">100%</span>
+    <button class="zbtn" data-z="in" aria-label="大きくする">＋</button>
+    <button class="zbtn zfit" data-z="fit">元の大きさ</button>
+    <button class="zclose" data-z="close">閉じる</button>
+  </div>
+</div>
 
 <script src="js/kako.js"></script>
 <script src="data/r61.js"></script>
